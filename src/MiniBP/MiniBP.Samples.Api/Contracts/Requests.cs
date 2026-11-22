@@ -1,6 +1,6 @@
 namespace MiniBP.Samples.Api.Contracts;
 
-public sealed record StartWorkflowCaseRequest(Dictionary<string, object?> Parameters);
+public sealed record StartWorkflowCaseRequest(Dictionary<string, object?> Parameters, string? StartedByUserId = null);
 
 public sealed record ClaimDutyRequest(string UserId);
 

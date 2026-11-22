@@ -1,0 +1,235 @@
+﻿@page "/"
+@inject DutyApiClient Api
+@inject CartableState State
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>Cartable</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4">
+    <div>
+        <MudText Typo="Typo.h4">My Cartable</MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">Open duties assigned to or claimable for the selected user.</MudText>
+    </div>
+    <MudButton StartIcon="@Icons.Material.Filled.Refresh" Variant="Variant.Outlined" OnClick="RefreshData">Refresh</MudButton>
+</MudStack>
+
+<MudPaper Class="pa-4 mb-4">
+    <MudTextField @bind-Value="_userId" Label="User ID" Variant="Variant.Outlined"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Person"
+                  Immediate="true" OnBlur="LoadTasks" />
+</MudPaper>
+
+<MudPaper Class="pa-4 mb-4">
+    <MudText Typo="Typo.h6" Class="mb-3">Start a loan application</MudText>
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+        <MudNumericField T="decimal" @bind-Value="_amount" Label="Loan amount"
+                         Variant="Variant.Outlined" Min="1" Format="N2" />
+        <MudButton StartIcon="@Icons.Material.Filled.Add"
+                   Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   OnClick="StartCase"
+                   Disabled="_creatingCase || _amount <= 0">
+            @(_creatingCase ? "Starting..." : "Start case")
+        </MudButton>
+    </MudStack>
+</MudPaper>
+
+<MudTabs Elevation="1" Rounded="true" ApplyEffectsToContainer="true" TabPanelsClass="pa-4">
+    <MudTabPanel Text="Open Tasks" Icon="@Icons.Material.Filled.Assignment">
+        @if (_loading)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else if (!string.IsNullOrEmpty(_error))
+        {
+            <MudAlert Severity="Severity.Error">@_error</MudAlert>
+        }
+        else
+        {
+            <MudTable Items="_tasks" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm"
+                      OnRowClick="OpenTask" T="DutyModel" Elevation="1">
+                <HeaderContent>
+                    <MudTh>Task</MudTh>
+                    <MudTh>Step</MudTh>
+                    <MudTh>Priority</MudTh>
+                    <MudTh>Assignee</MudTh>
+                    <MudTh>Created</MudTh>
+                    <MudTh />
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Task">@context.Title</MudTd>
+                    <MudTd DataLabel="Step">@context.StepName</MudTd>
+                    <MudTd DataLabel="Priority">@context.Priority</MudTd>
+                    <MudTd DataLabel="Assignee">
+                        @if (string.IsNullOrEmpty(context.Assignee))
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Warning">Available to claim</MudChip>
+                        }
+                        else
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Info">@context.Assignee</MudChip>
+                        }
+                    </MudTd>
+                    <MudTd DataLabel="Created">@context.CreatedAtUtc.ToLocalTime().ToString("g")</MudTd>
+                    <MudTd>
+                        <MudIconButton Icon="@Icons.Material.Filled.OpenInNew" Color="Color.Primary"
+                                       OnClick="@(() => OpenTask(context))" />
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudAlert Severity="Severity.Info" Variant="Variant.Text">No open tasks are available.</MudAlert>
+                </NoRecordsContent>
+            </MudTable>
+        }
+    </MudTabPanel>
+    <MudTabPanel Text="Case History" Icon="@Icons.Material.Filled.History">
+        @if (_loadingCases)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else if (!string.IsNullOrEmpty(_casesError))
+        {
+            <MudAlert Severity="Severity.Error">@_casesError</MudAlert>
+        }
+        else
+        {
+            <MudTable Items="_cases" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm" T="CaseModel" Elevation="1">
+                <HeaderContent>
+                    <MudTh>Workflow</MudTh>
+                    <MudTh>Case ID</MudTh>
+                    <MudTh>Current step</MudTh>
+                    <MudTh>Status</MudTh>
+                    <MudTh>Started</MudTh>
+                    <MudTh>Completed</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Workflow">@context.WorkflowName</MudTd>
+                    <MudTd DataLabel="Case ID"><MudText Typo="Typo.body2">@context.Id</MudText></MudTd>
+                    <MudTd DataLabel="Current step">@context.CurrentStep</MudTd>
+                    <MudTd DataLabel="Status">
+                        <MudChip T="string" Size="Size.Small" Color="@GetCaseStatusColor(context.Status)">
+                            @context.Status
+                        </MudChip>
+                    </MudTd>
+                    <MudTd DataLabel="Started">@context.CreatedAtUtc.ToLocalTime().ToString("g")</MudTd>
+                    <MudTd DataLabel="Completed">
+                        @(context.CompletedAtUtc?.ToLocalTime().ToString("g") ?? "—")
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudAlert Severity="Severity.Info" Variant="Variant.Text">No cases have been started.</MudAlert>
+                </NoRecordsContent>
+            </MudTable>
+        }
+    </MudTabPanel>
+</MudTabs>
+
+@code {
+    private IReadOnlyCollection<DutyModel> _tasks = [];
+    private IReadOnlyCollection<CaseModel> _cases = [];
+    private bool _loading;
+    private bool _loadingCases;
+    private bool _creatingCase;
+    private string? _error;
+    private string? _casesError;
+    private string _userId = "sample-user";
+    private decimal _amount = 1000m;
+
+    protected override async System.Threading.Tasks.Task OnInitializedAsync()
+    {
+        _userId = State.UserId;
+        await RefreshData();
+    }
+
+    private async System.Threading.Tasks.Task RefreshData()
+    {
+        await System.Threading.Tasks.Task.WhenAll(LoadTasks(), LoadCases());
+    }
+
+    private async System.Threading.Tasks.Task LoadTasks()
+    {
+        State.UserId = _userId;
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            _tasks = await Api.GetInboxAsync(_userId);
+        }
+        catch (Exception exception)
+        {
+            _error = $"Could not load the cartable: {exception.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async System.Threading.Tasks.Task LoadCases()
+    {
+        _loadingCases = true;
+        _casesError = null;
+
+        try
+        {
+            _cases = await Api.GetCasesAsync();
+        }
+        catch (Exception exception)
+        {
+            _casesError = $"Could not load case history: {exception.Message}";
+        }
+        finally
+        {
+            _loadingCases = false;
+        }
+    }
+
+    private async System.Threading.Tasks.Task StartCase()
+    {
+        if (_amount <= 0)
+        {
+            Snackbar.Add("Enter a loan amount greater than zero.", Severity.Warning);
+            return;
+        }
+
+        _creatingCase = true;
+        _error = null;
+
+        try
+        {
+            var instance = await Api.StartCaseAsync(_userId, _amount);
+            Snackbar.Add($"Loan application started ({instance.Id}).", Severity.Success);
+            await RefreshData();
+        }
+        catch (Exception exception)
+        {
+            _error = $"Could not start the case: {exception.Message}";
+        }
+        finally
+        {
+            _creatingCase = false;
+        }
+    }
+
+    private void OpenTask(TableRowClickEventArgs<DutyModel> args) =>
+        OpenTask(args.Item);
+
+    private void OpenTask(DutyModel? duty)
+    {
+        if (duty is not null)
+        {
+            Navigation.NavigateTo($"/tasks/{duty.Id}");
+        }
+    }
+
+    private static Color GetCaseStatusColor(CaseStatus status) => status switch
+    {
+        CaseStatus.Done => Color.Success,
+        CaseStatus.ToDo => Color.Info,
+        CaseStatus.Cancelled => Color.Error,
+        CaseStatus.Paused => Color.Warning,
+        _ => Color.Default
+    };
+}

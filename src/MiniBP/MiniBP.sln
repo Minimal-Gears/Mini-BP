@@ -14,6 +14,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Samples", "Samples", "{CAA5
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MiniBP.BPMS.Tests", "MiniBP.BPMS.Tests\MiniBP.BPMS.Tests.csproj", "{33CD8FB5-CB90-490A-B1CF-B53D18ADED10}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MiniBP.Samples.Cartable", "MiniBP.Samples.Cartable\MiniBP.Samples.Cartable.csproj", "{3AA614D0-4840-45E3-B165-2058FD8CF07F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -84,6 +86,18 @@ Global
 		{33CD8FB5-CB90-490A-B1CF-B53D18ADED10}.Release|x64.Build.0 = Release|Any CPU
 		{33CD8FB5-CB90-490A-B1CF-B53D18ADED10}.Release|x86.ActiveCfg = Release|Any CPU
 		{33CD8FB5-CB90-490A-B1CF-B53D18ADED10}.Release|x86.Build.0 = Release|Any CPU
+		{3AA614D0-4840-45E3-B165-2058FD8CF07F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3AA614D0-4840-45E3-B165-2058FD8CF07F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3AA614D0-4840-45E3-B165-2058FD8CF07F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{3AA614D0-4840-45E3-B165-2058FD8CF07F}.Debug|x64.Build.0 = Debug|Any CPU
+		{3AA614D0-4840-45E3-B165-2058FD8CF07F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{3AA614D0-4840-45E3-B165-2058FD8CF07F}.Debug|x86.Build.0 = Debug|Any CPU
+		{3AA614D0-4840-45E3-B165-2058FD8CF07F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3AA614D0-4840-45E3-B165-2058FD8CF07F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3AA614D0-4840-45E3-B165-2058FD8CF07F}.Release|x64.ActiveCfg = Release|Any CPU
+		{3AA614D0-4840-45E3-B165-2058FD8CF07F}.Release|x64.Build.0 = Release|Any CPU
+		{3AA614D0-4840-45E3-B165-2058FD8CF07F}.Release|x86.ActiveCfg = Release|Any CPU
+		{3AA614D0-4840-45E3-B165-2058FD8CF07F}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -91,5 +105,6 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{77B644DD-49E3-41B2-B047-54F51725346B} = {CAA5BF7F-23B4-4ED3-9275-8C12A7E45CBA}
 		{6FF2A8AD-0C44-4B2F-BE74-F7F06B61EC75} = {19F4EDAC-D782-4A27-8027-3DAE07EE6397}
+		{3AA614D0-4840-45E3-B165-2058FD8CF07F} = {CAA5BF7F-23B4-4ED3-9275-8C12A7E45CBA}
 	EndGlobalSection
 EndGlobal

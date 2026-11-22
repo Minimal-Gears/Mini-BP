@@ -11,12 +11,18 @@ using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddCors(options => options.AddPolicy("CartableWeb", policy =>
+    policy.WithOrigins("http://localhost:5220", "https://localhost:7026")
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
 builder.Services.AddSingleton<InMemoryRuntimeStore>();
 builder.Services.AddSingleton<IWorkflowRegistry, InMemoryWorkflowRegistry>();
 builder.Services.AddSingleton<ICaseService, CaseService>();
 builder.Services.AddSingleton<IDutyService, DutyService>();
 
 var app = builder.Build();
+
+app.UseCors("CartableWeb");
 
 if (app.Environment.IsDevelopment()) {
     app.MapOpenApi();
@@ -43,7 +49,7 @@ app.MapPost("/cases", async (StartWorkflowCaseRequest request, ICaseService case
 {
     var instance = await caseService.StartCaseAsync(new StartCaseRequest {
         WorkflowName = "LoanApplication",
-        StartedByUserId = "sample-user",
+        StartedByUserId = request.StartedByUserId ?? "sample-user",
         Parameters = request.Parameters
     }, cancellationToken);
 

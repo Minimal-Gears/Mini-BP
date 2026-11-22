@@ -1,3 +1,4 @@
+using System.Text.Json;
 using MiniBP.BPMS.Abstractions;
 
 namespace MiniBP.BPMS.Tests;
@@ -120,11 +121,12 @@ public sealed class RuntimeTests
             WorkflowName = workflow.Name
         });
         var firstDuty = Assert.Single(await harness.DutyService.GetInboxAsync());
+        using var amount = JsonDocument.Parse("1500");
 
         await harness.DutyService.CompleteDutyAsync(firstDuty.Id, new CompleteDutyRequest {
             CompletedByUserId = "submitter-1",
             Parameters = new Dictionary<string, object?> {
-                ["amount"] = 1500m
+                ["amount"] = amount.RootElement.Clone()
             }
         });
 

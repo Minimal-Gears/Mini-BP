@@ -2,6 +2,13 @@
 
 Mini-BP is a lightweight, code-first workflow engine for .NET applications. It focuses on sequential process execution, a task inbox (cartable), and a fluent API for defining workflows in C#.
 
+## Documentation
+
+- [Project overview](docs/PROJECT_OVERVIEW.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Developer guide](docs/DEVELOPMENT.md)
+- [Current-state assessment](docs/CURRENT_STATE.md)
+
 ## Features
 
 - Code-first workflow definition with `WorkflowBuilder`
@@ -28,6 +35,7 @@ Mini-BP is suitable for:
 - `src/MiniBP/MiniBP.BPMS`: Core workflow abstractions, builder, runtime, and services
 - `src/MiniBP/MiniBP.Infrastructure`: Dependency injection registration for the in-memory runtime
 - `src/MiniBP/MiniBP.Samples.Api`: Sample API and example `LoanApplication` workflow
+- `src/MiniBP/MiniBP.Samples.Cartable`: Blazor WebAssembly cartable UI using MudBlazor
 
 ## Sample Workflow
 
