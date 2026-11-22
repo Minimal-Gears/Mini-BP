@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace MiniBP.BPMS.Abstractions;
 
 public sealed class ExecutionContext
@@ -17,6 +19,10 @@ public sealed class ExecutionContext
 
         if (value is T typedValue) {
             return typedValue;
+        }
+
+        if (value is JsonElement jsonValue) {
+            return jsonValue.Deserialize<T>();
         }
 
         return (T?)Convert.ChangeType(value, typeof(T));
