@@ -8,8 +8,9 @@ public static class AdvertisementWorkflow
         WorkflowBuilder
             .Create("Advertisement")
             .StartWith("CreateAdvertisement")
-            .UserStep("CreateAdvertisement", step => step.Title("Create Advertisement")
-                .AssignmentRule(AssignmentRules.Fixed("sample-user")))
+            // .Then("CreateAdvertisement")
+            // .UserStep("CreateAdvertisement", step => step.Title("Create Advertisement")
+            //     .AssignmentRule(AssignmentRules.Fixed("sample-user")))
             .Then("ReviewAdvertisement")
             .UserStep("ReviewAdvertisement", step => step.Title("Review Advertisement")
                 .AssignmentRule(AssignmentRules.Claiming()))

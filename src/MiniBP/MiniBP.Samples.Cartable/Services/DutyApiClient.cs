@@ -6,13 +6,20 @@ namespace MiniBP.Samples.Cartable.Services;
 public sealed class DutyApiClient(HttpClient http)
 {
     public async Task<CaseModel> StartCaseAsync(string startedByUserId, decimal amount)
+        => await StartWorkflowCaseAsync("LoanApplication", startedByUserId, new Dictionary<string, object?> {
+            ["amount"] = amount
+        });
+
+    public async Task<CaseModel> StartWorkflowCaseAsync(
+        string workflowName,
+        string startedByUserId,
+        Dictionary<string, object?> parameters)
     {
         var response = await http.PostAsJsonAsync("cases", new
         {
+            WorkflowName = workflowName,
             StartedByUserId = startedByUserId,
-            Parameters = new Dictionary<string, object?> {
-                ["amount"] = amount
-            }
+            Parameters = parameters
         });
         await EnsureSuccessAsync(response);
         return await response.Content.ReadFromJsonAsync<CaseModel>()

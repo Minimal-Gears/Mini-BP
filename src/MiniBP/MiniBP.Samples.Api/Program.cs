@@ -33,10 +33,11 @@ if (app.Environment.IsDevelopment()) {
 
 var workflows = app.Services.GetRequiredService<IWorkflowRegistry>();
 workflows.Register(LoanApplicationWorkflow.Build());
+workflows.Register(AdvertisementWorkflow.Build());
 
 app.MapGet("/", () => TypedResults.Ok(new {
     name = "Mini-BP Sample API",
-    workflow = "LoanApplication"
+    workflows = workflows.GetAll().Select(workflow => workflow.Name)
 }));
 
 app.MapGet("/workflows", (IWorkflowRegistry registry) =>
@@ -48,7 +49,7 @@ app.MapGet("/workflows", (IWorkflowRegistry registry) =>
 app.MapPost("/cases", async (StartWorkflowCaseRequest request, ICaseService caseService, CancellationToken cancellationToken) =>
 {
     var instance = await caseService.StartCaseAsync(new StartCaseRequest {
-        WorkflowName = "LoanApplication",
+        WorkflowName = request.WorkflowName,
         StartedByUserId = request.StartedByUserId ?? "sample-user",
         Parameters = request.Parameters
     }, cancellationToken);

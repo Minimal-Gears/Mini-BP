@@ -1,0 +1,211 @@
+@page "/advertisements/new"
+@inject DutyApiClient Api
+@inject CartableState State
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>Create advertisement</PageTitle>
+
+<MudGrid Spacing="4" Class="advertisement-page">
+    <MudItem xs="12">
+        <MudPaper Class="ad-hero pa-6 pa-md-8" Elevation="0">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+                <MudAvatar Color="Color.Warning" Size="Size.Large">
+                    <MudIcon Icon="@Icons.Material.Filled.Campaign" Size="Size.Large" />
+                </MudAvatar>
+                <div>
+                    <MudText Typo="Typo.overline">CAMPAIGN STUDIO</MudText>
+                    <MudText Typo="Typo.h3">Make something worth noticing.</MudText>
+                    <MudText Typo="Typo.body1">Shape your idea, preview the creative, and send it to the review team.</MudText>
+                </div>
+            </MudStack>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" lg="7">
+        <MudPaper Class="pa-5 pa-md-7" Elevation="1">
+            <MudStack Spacing="4">
+                <div>
+                    <MudText Typo="Typo.h5">Build your advertisement</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">Tell us what you want to promote.</MudText>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(_error))
+                {
+                    <MudAlert Severity="Severity.Error">@_error</MudAlert>
+                }
+
+                <MudTextField @bind-Value="_brandName" Label="Brand or business name" Variant="Variant.Outlined"
+                              Required="true" RequiredError="Add your brand name." />
+                <MudTextField @bind-Value="_headline" Label="Ad headline" Variant="Variant.Outlined"
+                              Required="true" RequiredError="Add a headline." MaxLength="70"
+                              Counter="70" HelperText="A short headline that earns attention." />
+                <MudTextField @bind-Value="_description" Label="Your ad copy" Variant="Variant.Outlined"
+                              Required="true" RequiredError="Tell people what makes this offer special."
+                              Lines="4" MaxLength="280" Counter="280"
+                              HelperText="Describe the offer, product, or idea in a few compelling lines." />
+
+                <MudGrid Spacing="3">
+                    <MudItem xs="12" sm="6">
+                        <MudSelect T="string" @bind-Value="_category" Label="Campaign category" Variant="Variant.Outlined">
+                            <MudSelectItem Value="@("Product launch")">Product launch</MudSelectItem>
+                            <MudSelectItem Value="@("Sale or promotion")">Sale or promotion</MudSelectItem>
+                            <MudSelectItem Value="@("Event")">Event</MudSelectItem>
+                            <MudSelectItem Value="@("Brand awareness")">Brand awareness</MudSelectItem>
+                            <MudSelectItem Value="@("Other")">Other</MudSelectItem>
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudSelect T="string" @bind-Value="_callToAction" Label="Button text" Variant="Variant.Outlined">
+                            <MudSelectItem Value="@("Learn more")">Learn more</MudSelectItem>
+                            <MudSelectItem Value="@("Shop now")">Shop now</MudSelectItem>
+                            <MudSelectItem Value="@("Sign up")">Sign up</MudSelectItem>
+                            <MudSelectItem Value="@("Get started")">Get started</MudSelectItem>
+                            <MudSelectItem Value="@("Book now")">Book now</MudSelectItem>
+                        </MudSelect>
+                    </MudItem>
+                </MudGrid>
+
+                <MudTextField @bind-Value="_destinationUrl" Label="Where should the button go?"
+                              Variant="Variant.Outlined" Placeholder="https://yourbrand.com/offer"
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Link" />
+
+                <MudGrid Spacing="3">
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_targetAudience" Label="Who is this for?"
+                                      Variant="Variant.Outlined" Placeholder="e.g. Local coffee lovers" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudNumericField T="decimal" @bind-Value="_budget" Label="Planned budget"
+                                         Variant="Variant.Outlined" Min="0" Adornment="Adornment.Start"
+                                         AdornmentText="$" Format="N0" />
+                    </MudItem>
+                </MudGrid>
+
+                <MudDivider />
+                <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+                    <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack"
+                               OnClick="@(() => Navigation.NavigateTo("/"))">
+                        Back to cartable
+                    </MudButton>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Send"
+                               OnClick="SubmitAdvertisement"
+                               Disabled="_submitting">
+                        @(_submitting ? "Sending for review..." : "Send for review")
+                    </MudButton>
+                </MudStack>
+            </MudStack>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" lg="5">
+        <MudStack Spacing="4">
+            <MudPaper Class="pa-5" Elevation="1">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4">
+                    <MudText Typo="Typo.h6">Live preview</MudText>
+                    <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">
+                        <MudIcon Icon="@Icons.Material.Filled.Visibility" Class="mr-1" />
+                        SOCIAL AD
+                    </MudChip>
+                </MudStack>
+
+                <MudCard Outlined="true" Class="preview-card">
+                    <div class="preview-art">
+                        <MudIcon Icon="@Icons.Material.Filled.AutoAwesome" Size="Size.Large" />
+                        <MudText Typo="Typo.overline">@(_category.ToUpperInvariant())</MudText>
+                        <MudText Typo="Typo.h4" Align="Align.Center">@PreviewHeadline</MudText>
+                        <MudText Typo="Typo.body2" Align="Align.Center">A fresh idea deserves a bold introduction.</MudText>
+                    </div>
+                    <MudCardContent>
+                        <MudText Typo="Typo.subtitle2">@PreviewBrand</MudText>
+                        <MudText Typo="Typo.body1" Class="my-2">@PreviewDescription</MudText>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" DropShadow="false">
+                            @_callToAction
+                        </MudButton>
+                    </MudCardContent>
+                </MudCard>
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-3">
+                    Preview only — your creative will be reviewed before publication.
+                </MudText>
+            </MudPaper>
+
+            <MudPaper Class="pa-5 process-card" Elevation="0">
+                <MudText Typo="Typo.subtitle1" Class="mb-3">What happens next?</MudText>
+                <MudStack Spacing="2">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                        <MudAvatar Size="Size.Small" Color="Color.Primary">1</MudAvatar>
+                        <MudText Typo="Typo.body2">Your draft is added to your cartable.</MudText>
+                    </MudStack>
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                        <MudAvatar Size="Size.Small" Color="Color.Secondary">2</MudAvatar>
+                        <MudText Typo="Typo.body2">The review team checks the campaign.</MudText>
+                    </MudStack>
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                        <MudAvatar Size="Size.Small" Color="Color.Success">3</MudAvatar>
+                        <MudText Typo="Typo.body2">Approved ads move to publishing.</MudText>
+                    </MudStack>
+                </MudStack>
+            </MudPaper>
+        </MudStack>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private string _brandName = "";
+    private string _headline = "";
+    private string _description = "";
+    private string _category = "Product launch";
+    private string _callToAction = "Learn more";
+    private string _destinationUrl = "";
+    private string _targetAudience = "";
+    private decimal _budget = 500m;
+    private bool _submitting;
+    private string? _error;
+
+    private string PreviewHeadline => string.IsNullOrWhiteSpace(_headline) ? "Your next big thing" : _headline;
+    private string PreviewBrand => string.IsNullOrWhiteSpace(_brandName) ? "Your brand" : _brandName;
+    private string PreviewDescription => string.IsNullOrWhiteSpace(_description)
+        ? "Your ad copy will show here. Give people a reason to take a closer look."
+        : _description;
+
+    private async System.Threading.Tasks.Task SubmitAdvertisement()
+    {
+        if (string.IsNullOrWhiteSpace(_brandName) ||
+            string.IsNullOrWhiteSpace(_headline) ||
+            string.IsNullOrWhiteSpace(_description))
+        {
+            _error = "Add a brand name, headline, and ad copy before sending your advertisement for review.";
+            return;
+        }
+
+        _submitting = true;
+        _error = null;
+        try
+        {
+            var parameters = new Dictionary<string, object?>
+            {
+                ["brandName"] = _brandName.Trim(),
+                ["headline"] = _headline.Trim(),
+                ["description"] = _description.Trim(),
+                ["category"] = _category,
+                ["callToAction"] = _callToAction,
+                ["destinationUrl"] = _destinationUrl.Trim(),
+                ["targetAudience"] = _targetAudience.Trim(),
+                ["budget"] = _budget
+            };
+
+            await Api.StartWorkflowCaseAsync("Advertisement", State.UserId, parameters);
+            Snackbar.Add("Advertisement sent to your cartable for review.", Severity.Success);
+            Navigation.NavigateTo("/");
+        }
+        catch (Exception exception)
+        {
+            _error = $"Could not start the advertisement workflow: {exception.Message}";
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+}
