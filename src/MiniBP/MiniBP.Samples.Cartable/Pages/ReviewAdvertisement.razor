@@ -1,0 +1,235 @@
+@page "/advertisements/review/{DutyId:guid}"
+@using System.Text.Json
+@inject DutyApiClient Api
+@inject CartableState State
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>Review advertisement</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudIconButton Icon="@Icons.Material.Filled.ArrowBack" OnClick="@(() => Navigation.NavigateTo("/"))" />
+    <div>
+        <MudText Typo="Typo.h4">Advertisement review</MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">Review the submitted creative and choose whether to publish it.</MudText>
+    </div>
+</MudStack>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else if (!string.IsNullOrWhiteSpace(_error))
+{
+    <MudAlert Severity="Severity.Error">@_error</MudAlert>
+}
+else if (_duty is not null && _case is not null)
+{
+    <MudGrid Spacing="4">
+        <MudItem xs="12" lg="8">
+            <MudPaper Class="review-preview" Elevation="2">
+                <div class="review-art">
+                    <MudIcon Icon="@Icons.Material.Filled.AutoAwesome" Size="Size.Large" />
+                    <MudText Typo="Typo.overline">@GetValue("category", "ADVERTISEMENT")</MudText>
+                    <MudText Typo="Typo.h3" Align="Align.Center">@GetValue("headline", "Advertisement headline")</MudText>
+                    <MudText Typo="Typo.body1" Align="Align.Center">@GetValue("description", "No ad copy was provided.")</MudText>
+                </div>
+                <MudStack Spacing="3" Class="pa-5">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                        <div>
+                            <MudText Typo="Typo.overline">ADVERTISER</MudText>
+                            <MudText Typo="Typo.h5">@GetValue("brandName", "Unknown brand")</MudText>
+                        </div>
+                        <MudChip T="string" Color="Color.Info" Variant="Variant.Outlined">
+                            @GetValue("category", "General")
+                        </MudChip>
+                    </MudStack>
+
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false"
+                               EndIcon="@Icons.Material.Filled.ArrowForward" Class="align-self-start">
+                        @GetValue("callToAction", "Learn more")
+                    </MudButton>
+
+                    <MudDivider />
+                    <MudGrid Spacing="3">
+                        <MudItem xs="12" sm="4">
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">TARGET AUDIENCE</MudText>
+                            <MudText Typo="Typo.body1">@GetValue("targetAudience", "Not specified")</MudText>
+                        </MudItem>
+                        <MudItem xs="12" sm="4">
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">PLANNED BUDGET</MudText>
+                            <MudText Typo="Typo.body1">@FormatBudget()</MudText>
+                        </MudItem>
+                        <MudItem xs="12" sm="4">
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">DESTINATION</MudText>
+                            @if (Uri.TryCreate(GetValue("destinationUrl", ""), UriKind.Absolute, out var destination))
+                            {
+                                <a href="@destination.ToString()" target="_blank" rel="noopener noreferrer">
+                                    Open landing page
+                                </a>
+                            }
+                            else
+                            {
+                                <MudText Typo="Typo.body1">Not specified</MudText>
+                            }
+                        </MudItem>
+                    </MudGrid>
+                </MudStack>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" lg="4">
+            <MudStack Spacing="4">
+                <MudPaper Class="pa-5" Elevation="1">
+                    <MudText Typo="Typo.h6">Review decision</MudText>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
+                        This review task is assigned to @(string.IsNullOrWhiteSpace(_duty.Assignee) ? "no one yet" : _duty.Assignee).
+                    </MudText>
+
+                    @if (string.IsNullOrWhiteSpace(_duty.Assignee))
+                    {
+                        <MudButton FullWidth="true" Variant="Variant.Outlined" Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.PersonAdd"
+                                   OnClick="ClaimReview" Disabled="_working" Class="mb-4">
+                            Claim review
+                        </MudButton>
+                    }
+
+                    <MudTextField @bind-Value="_reviewComment" Label="Review notes (optional)"
+                                  Variant="Variant.Outlined" Lines="4" />
+                    <MudStack Spacing="2" Class="mt-4">
+                        <MudButton FullWidth="true" Variant="Variant.Filled" Color="Color.Success"
+                                   StartIcon="@Icons.Material.Filled.Publish"
+                                   OnClick="@(() => SubmitDecision("Publish"))" Disabled="_working">
+                            Publish advertisement
+                        </MudButton>
+                        <MudButton FullWidth="true" Variant="Variant.Outlined" Color="Color.Error"
+                                   StartIcon="@Icons.Material.Filled.Block"
+                                   OnClick="@(() => SubmitDecision("Reject"))" Disabled="_working">
+                            Reject advertisement
+                        </MudButton>
+                    </MudStack>
+                </MudPaper>
+
+                <MudPaper Class="pa-5 process-card" Elevation="0">
+                    <MudText Typo="Typo.subtitle1" Class="mb-2">Case details</MudText>
+                    <MudText Typo="Typo.body2"><strong>Case:</strong> @_case.Id</MudText>
+                    <MudText Typo="Typo.body2"><strong>Started:</strong> @_case.CreatedAtUtc.ToLocalTime().ToString("g")</MudText>
+                    <MudText Typo="Typo.body2"><strong>Reviewer:</strong> @State.UserId</MudText>
+                </MudPaper>
+            </MudStack>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    [Parameter]
+    public Guid DutyId { get; set; }
+
+    private DutyModel? _duty;
+    private CaseModel? _case;
+    private bool _loading = true;
+    private bool _working;
+    private string? _error;
+    private string? _reviewComment;
+
+    protected override async System.Threading.Tasks.Task OnParametersSetAsync()
+    {
+        await LoadReview();
+    }
+
+    private async System.Threading.Tasks.Task LoadReview()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            _duty = await Api.GetDutyAsync(DutyId);
+            if (_duty is null)
+            {
+                _error = "The review task was not found.";
+                return;
+            }
+
+            _case = await Api.GetCaseAsync(_duty.CaseId);
+            if (_case is null)
+            {
+                _error = "The case for this review task was not found.";
+                return;
+            }
+
+            if (_case.WorkflowName != "Advertisement" || _duty.StepName != "ReviewAdvertisement")
+            {
+                _error = "This task is not an advertisement review.";
+            }
+        }
+        catch (Exception exception)
+        {
+            _error = $"Could not load advertisement review: {exception.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string GetValue(string key, string fallback)
+    {
+        if (_case?.FlowParameters.TryGetValue(key, out var value) != true || value is null)
+        {
+            return fallback;
+        }
+
+        return value is JsonElement json ? json.ToString() : value.ToString() ?? fallback;
+    }
+
+    private string FormatBudget()
+    {
+        var value = GetValue("budget", "");
+        return decimal.TryParse(value, out var budget) ? budget.ToString("C0") : "Not specified";
+    }
+
+    private async System.Threading.Tasks.Task ClaimReview()
+    {
+        await RunAction(async () =>
+        {
+            _duty = await Api.ClaimDutyAsync(DutyId, State.UserId);
+            Snackbar.Add("Review task claimed.", Severity.Success);
+        });
+    }
+
+    private async System.Threading.Tasks.Task SubmitDecision(string transitionName)
+    {
+        await RunAction(async () =>
+        {
+            await Api.CompleteDutyAsync(
+                DutyId,
+                State.UserId,
+                transitionName,
+                _reviewComment,
+                new Dictionary<string, object?>());
+            Snackbar.Add(
+                transitionName == "Publish" ? "Advertisement published." : "Advertisement rejected.",
+                transitionName == "Publish" ? Severity.Success : Severity.Warning);
+            Navigation.NavigateTo("/");
+        });
+    }
+
+    private async System.Threading.Tasks.Task RunAction(Func<System.Threading.Tasks.Task> action)
+    {
+        _working = true;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (Exception exception)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _working = false;
+        }
+    }
+}
