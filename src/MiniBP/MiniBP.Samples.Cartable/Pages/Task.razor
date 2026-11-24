@@ -195,6 +195,10 @@ else if (_duty is not null)
             else
             {
                 _case = await Api.GetCaseAsync(_duty.CaseId);
+                if (_case is { WorkflowName: "Advertisement", CurrentStep: "ReviewAdvertisement" })
+                {
+                    Navigation.NavigateTo($"/advertisements/review/{DutyId}", replace: true);
+                }
             }
         }
         catch (Exception exception)

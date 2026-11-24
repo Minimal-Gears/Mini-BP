@@ -1,0 +1,24 @@
+.review-preview {
+    overflow: hidden;
+    border-radius: 18px;
+}
+
+.review-art {
+    min-height: 300px;
+    padding: 3rem;
+    color: #fff;
+    background:
+        radial-gradient(circle at 75% 25%, rgba(255, 219, 122, 0.9), transparent 9rem),
+        linear-gradient(145deg, #ff7b54 0%, #e73c7e 50%, #6339ae 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    text-align: center;
+}
+
+.process-card {
+    background: linear-gradient(135deg, rgba(103, 58, 183, 0.08), rgba(255, 152, 0, 0.08));
+    border-radius: 16px;
+}
