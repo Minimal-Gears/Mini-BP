@@ -14,10 +14,13 @@ The project is intended as a focused reference implementation and learning platf
 | `MiniBP.BPMS.Tests` | xUnit unit tests for workflow construction, assignment, runtime, and duties |
 | `MiniBP.Samples.Api` | Minimal API host demonstrating the engine with a loan application workflow |
 | `MiniBP.Samples.Cartable` | Blazor WebAssembly cartable UI using MudBlazor |
+| `MiniBP.Persistence.EntityFrameworkCore` | EF Core runtime persistence with SQL Server, PostgreSQL, and SQLite support |
+| `MiniBP.Infrastructure` | Placeholder for non-persistence infrastructure integrations |
+| `Tools` | Shared utility project for application exceptions and user context types |
 
 The cartable provides an open-duty inbox, a loan-application start form, and a case-history view that includes active and completed cases.
-| `MiniBP.Infrastructure` | Infrastructure placeholder; currently has no implemented source files |
-| `Tools` | Shared utility project for application exceptions and user context types |
+
+Workflow definitions remain code-first because they contain executable C# callbacks. The persistence project stores case state, flow parameters, tracks, duties, and duty comments.
 
 ## Core Concepts
 

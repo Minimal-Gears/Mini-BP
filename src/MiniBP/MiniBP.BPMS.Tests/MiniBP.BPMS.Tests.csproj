@@ -23,6 +23,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\MiniBP.BPMS\MiniBP.BPMS.csproj" />
+      <ProjectReference Include="..\MiniBP.Persistence.EntityFrameworkCore\MiniBP.Persistence.EntityFrameworkCore.csproj" />
     </ItemGroup>
 
 </Project>

@@ -14,155 +14,180 @@ public sealed class InMemoryWorkflowRegistry : IWorkflowRegistry
     public IReadOnlyCollection<WorkflowDefinition> GetAll() => _workflows.Values.ToArray();
 }
 
-public sealed class InMemoryRuntimeStore
+public sealed class InMemoryRuntimeStore : IRuntimeStore, IRuntimeStoreSession
 {
     public Dictionary<Guid, CaseInstance> Cases { get; } = [];
     public Dictionary<Guid, Duty> Duties { get; } = [];
-}
 
-public sealed class CaseService(
-    IWorkflowRegistry workflowRegistry,
-    InMemoryRuntimeStore store,
-    IServiceProvider serviceProvider) : ICaseService
-{
-    private readonly WorkflowRuntime _runtime = new(workflowRegistry, store, serviceProvider);
-
-    public async Task<CaseInstance> StartCaseAsync(StartCaseRequest request, CancellationToken cancellationToken = default)
-    {
-        var workflow = workflowRegistry.Get(request.WorkflowName);
-        var startStep = workflow.GetStartStep();
-
-        var instance = new CaseInstance {
-            WorkflowName = workflow.Name,
-            CurrentStep = startStep.Name,
-            Status = CaseStatus.Draft
-        };
-
-        foreach (var pair in request.Parameters) {
-            instance.FlowParameters[pair.Key] = pair.Value;
-        }
-
-        instance.Tracks.Add(new TrackEntry {
-            Type = TrackType.CaseStarted,
-            Message = $"Case started in workflow '{workflow.Name}'.",
-            Data = new Dictionary<string, object?> {
-                ["workflow"] = workflow.Name,
-                ["startedBy"] = request.StartedByUserId
-            }
-        });
-
-        store.Cases[instance.Id] = instance;
-        await _runtime.AdvanceUntilWaitStateAsync(instance, request.StartedByUserId, cancellationToken);
-        return instance;
-    }
+    public Task<TResult> ExecuteAsync<TResult>(
+        Func<IRuntimeStoreSession, CancellationToken, Task<TResult>> operation,
+        CancellationToken cancellationToken = default) =>
+        operation(this, cancellationToken);
 
     public Task<CaseInstance?> GetCaseAsync(Guid caseId, CancellationToken cancellationToken = default)
     {
-        store.Cases.TryGetValue(caseId, out var instance);
+        cancellationToken.ThrowIfCancellationRequested();
+        Cases.TryGetValue(caseId, out var instance);
         return Task.FromResult(instance);
     }
 
-    public Task<IReadOnlyCollection<CaseInstance>> GetCasesAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyCollection<CaseInstance>>(store.Cases.Values.OrderByDescending(item => item.CreatedAtUtc).ToArray());
-}
-
-public sealed class DutyService(
-    IWorkflowRegistry workflowRegistry,
-    InMemoryRuntimeStore store,
-    IServiceProvider serviceProvider) : IDutyService
-{
-    private readonly WorkflowRuntime _runtime = new(workflowRegistry, store, serviceProvider);
-
-    public Task<IReadOnlyCollection<Duty>> GetInboxAsync(string? userId = null, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyCollection<CaseInstance>> GetCasesAsync(CancellationToken cancellationToken = default)
     {
-        var query = store.Duties.Values.Where(duty => !duty.IsCompleted);
-
-        if (!string.IsNullOrWhiteSpace(userId)) {
-            query = query.Where(duty => duty.Assignee is null || string.Equals(duty.Assignee, userId, StringComparison.OrdinalIgnoreCase));
-        }
-
-        return Task.FromResult<IReadOnlyCollection<Duty>>(query
-            .OrderByDescending(duty => duty.Priority)
-            .ThenBy(duty => duty.CreatedAtUtc)
-            .ToArray());
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult<IReadOnlyCollection<CaseInstance>>(Cases.Values.ToArray());
     }
 
     public Task<Duty?> GetDutyAsync(Guid dutyId, CancellationToken cancellationToken = default)
     {
-        store.Duties.TryGetValue(dutyId, out var duty);
+        cancellationToken.ThrowIfCancellationRequested();
+        Duties.TryGetValue(dutyId, out var duty);
         return Task.FromResult(duty);
     }
 
-    public Task<Duty> ClaimDutyAsync(Guid dutyId, string userId, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyCollection<Duty>> GetDutiesAsync(CancellationToken cancellationToken = default)
     {
-        var duty = GetOpenDuty(dutyId);
-
-        if (!string.IsNullOrWhiteSpace(duty.Assignee) && !string.Equals(duty.Assignee, userId, StringComparison.OrdinalIgnoreCase)) {
-            throw new InvalidOperationException($"Duty '{dutyId}' is already assigned to '{duty.Assignee}'.");
-        }
-
-        duty.Assignee = userId;
-        AddTrack(duty.CaseId, TrackType.DutyClaimed, $"Duty '{duty.Title}' claimed by '{userId}'.", new Dictionary<string, object?> {
-            ["dutyId"] = duty.Id,
-            ["userId"] = userId
-        });
-        return Task.FromResult(duty);
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult<IReadOnlyCollection<Duty>>(Duties.Values.ToArray());
     }
 
-    public async Task<Duty> CompleteDutyAsync(Guid dutyId, CompleteDutyRequest request, CancellationToken cancellationToken = default)
-    {
-        var duty = GetOpenDuty(dutyId);
+    public void Store(CaseInstance instance) => Cases[instance.Id] = instance;
+    public void Store(Duty duty) => Duties[duty.Id] = duty;
+}
 
-        if (!string.IsNullOrWhiteSpace(duty.Assignee) && !string.Equals(duty.Assignee, request.CompletedByUserId, StringComparison.OrdinalIgnoreCase)) {
-            throw new InvalidOperationException($"Duty '{dutyId}' is assigned to '{duty.Assignee}', not '{request.CompletedByUserId}'.");
-        }
+public sealed class CaseService(
+    IWorkflowRegistry workflowRegistry,
+    IRuntimeStore store,
+    IServiceProvider serviceProvider) : ICaseService
+{
+    public Task<CaseInstance> StartCaseAsync(StartCaseRequest request, CancellationToken cancellationToken = default) =>
+        store.ExecuteAsync(async (session, token) => {
+            var workflow = workflowRegistry.Get(request.WorkflowName);
+            var startStep = workflow.GetStartStep();
 
-        if (duty.Assignee is null) {
-            duty.Assignee = request.CompletedByUserId;
-        }
+            var instance = new CaseInstance {
+                WorkflowName = workflow.Name,
+                CurrentStep = startStep.Name,
+                Status = CaseStatus.Draft
+            };
 
-        if (request.Comment is { Length: > 0 }) {
-            await AddCommentAsync(dutyId, request.CompletedByUserId, request.Comment, cancellationToken);
-        }
+            foreach (var pair in request.Parameters) {
+                instance.FlowParameters[pair.Key] = pair.Value;
+            }
 
-        var instance = store.Cases[duty.CaseId];
-        foreach (var pair in request.Parameters) {
-            instance.FlowParameters[pair.Key] = pair.Value;
-            AddTrack(instance.Id, TrackType.ParameterChanged, $"Parameter '{pair.Key}' changed.", new Dictionary<string, object?> {
-                ["name"] = pair.Key,
-                ["value"] = pair.Value
+            instance.Tracks.Add(new TrackEntry {
+                Type = TrackType.CaseStarted,
+                Message = $"Case started in workflow '{workflow.Name}'.",
+                Data = new Dictionary<string, object?> {
+                    ["workflow"] = workflow.Name,
+                    ["startedBy"] = request.StartedByUserId
+                }
             });
-        }
 
-        duty.CompletedAtUtc = DateTimeOffset.UtcNow;
-        AddTrack(instance.Id, TrackType.DutyCompleted, $"Duty '{duty.Title}' completed by '{request.CompletedByUserId}'.", new Dictionary<string, object?> {
-            ["dutyId"] = duty.Id,
-            ["userId"] = request.CompletedByUserId
-        });
+            session.Store(instance);
+            var runtime = new WorkflowRuntime(workflowRegistry, serviceProvider);
+            await runtime.AdvanceUntilWaitStateAsync(instance, session, request.StartedByUserId, token);
+            session.Store(instance);
+            return instance;
+        }, cancellationToken);
 
-        await _runtime.MovePastUserStepAsync(instance, duty, request, cancellationToken);
-        return duty;
-    }
+    public Task<CaseInstance?> GetCaseAsync(Guid caseId, CancellationToken cancellationToken = default) =>
+        store.ExecuteAsync((session, token) => session.GetCaseAsync(caseId, token), cancellationToken);
 
-    public Task<DutyComment> AddCommentAsync(Guid dutyId, string userId, string text, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyCollection<CaseInstance>> GetCasesAsync(CancellationToken cancellationToken = default) =>
+        await store.ExecuteAsync(async (session, token) =>
+            (await session.GetCasesAsync(token)).OrderByDescending(item => item.CreatedAtUtc).ToArray(),
+            cancellationToken);
+}
+
+public sealed class DutyService(
+    IWorkflowRegistry workflowRegistry,
+    IRuntimeStore store,
+    IServiceProvider serviceProvider) : IDutyService
+{
+    public async Task<IReadOnlyCollection<Duty>> GetInboxAsync(string? userId = null, CancellationToken cancellationToken = default) =>
+        await store.ExecuteAsync(async (session, token) => {
+            IEnumerable<Duty> query = (await session.GetDutiesAsync(token)).Where(duty => !duty.IsCompleted);
+
+            if (!string.IsNullOrWhiteSpace(userId)) {
+                query = query.Where(duty => duty.Assignee is null || string.Equals(duty.Assignee, userId, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return query.OrderByDescending(duty => duty.Priority)
+                .ThenBy(duty => duty.CreatedAtUtc)
+                .ToArray();
+        }, cancellationToken);
+
+    public Task<Duty?> GetDutyAsync(Guid dutyId, CancellationToken cancellationToken = default) =>
+        store.ExecuteAsync((session, token) => session.GetDutyAsync(dutyId, token), cancellationToken);
+
+    public Task<Duty> ClaimDutyAsync(Guid dutyId, string userId, CancellationToken cancellationToken = default) =>
+        store.ExecuteAsync(async (session, token) => {
+            var duty = await GetOpenDutyAsync(session, dutyId, token);
+
+            if (!string.IsNullOrWhiteSpace(duty.Assignee) && !string.Equals(duty.Assignee, userId, StringComparison.OrdinalIgnoreCase)) {
+                throw new InvalidOperationException($"Duty '{dutyId}' is already assigned to '{duty.Assignee}'.");
+            }
+
+            duty.Assignee = userId;
+            var instance = await GetCaseOrThrowAsync(session, duty.CaseId, token);
+            AddTrack(instance, TrackType.DutyClaimed, $"Duty '{duty.Title}' claimed by '{userId}'.", new Dictionary<string, object?> {
+                ["dutyId"] = duty.Id,
+                ["userId"] = userId
+            });
+            session.Store(duty);
+            session.Store(instance);
+            return duty;
+        }, cancellationToken);
+
+    public Task<Duty> CompleteDutyAsync(Guid dutyId, CompleteDutyRequest request, CancellationToken cancellationToken = default) =>
+        store.ExecuteAsync(async (session, token) => {
+            var duty = await GetOpenDutyAsync(session, dutyId, token);
+
+            if (!string.IsNullOrWhiteSpace(duty.Assignee) && !string.Equals(duty.Assignee, request.CompletedByUserId, StringComparison.OrdinalIgnoreCase)) {
+                throw new InvalidOperationException($"Duty '{dutyId}' is assigned to '{duty.Assignee}', not '{request.CompletedByUserId}'.");
+            }
+
+            if (duty.Assignee is null) {
+                duty.Assignee = request.CompletedByUserId;
+            }
+
+            var instance = await GetCaseOrThrowAsync(session, duty.CaseId, token);
+            if (request.Comment is { Length: > 0 }) {
+                AddComment(session, duty, instance, request.CompletedByUserId, request.Comment);
+            }
+
+            foreach (var pair in request.Parameters) {
+                instance.FlowParameters[pair.Key] = pair.Value;
+                AddTrack(instance, TrackType.ParameterChanged, $"Parameter '{pair.Key}' changed.", new Dictionary<string, object?> {
+                    ["name"] = pair.Key,
+                    ["value"] = pair.Value
+                });
+            }
+
+            duty.CompletedAtUtc = DateTimeOffset.UtcNow;
+            AddTrack(instance, TrackType.DutyCompleted, $"Duty '{duty.Title}' completed by '{request.CompletedByUserId}'.", new Dictionary<string, object?> {
+                ["dutyId"] = duty.Id,
+                ["userId"] = request.CompletedByUserId
+            });
+
+            var runtime = new WorkflowRuntime(workflowRegistry, serviceProvider);
+            await runtime.MovePastUserStepAsync(instance, duty, request, session, token);
+            session.Store(instance);
+            session.Store(duty);
+            return duty;
+        }, cancellationToken);
+
+    public Task<DutyComment> AddCommentAsync(Guid dutyId, string userId, string text, CancellationToken cancellationToken = default) =>
+        store.ExecuteAsync(async (session, token) => {
+            var duty = await GetDutyOrThrowAsync(session, dutyId, token);
+            var instance = await GetCaseOrThrowAsync(session, duty.CaseId, token);
+            var comment = AddComment(session, duty, instance, userId, text);
+            return comment;
+        }, cancellationToken);
+
+    private static async Task<Duty> GetOpenDutyAsync(IRuntimeStoreSession session, Guid dutyId, CancellationToken cancellationToken)
     {
-        var duty = GetOpenOrClosedDuty(dutyId);
-        var comment = new DutyComment {
-            AuthorUserId = userId,
-            Text = text
-        };
-
-        duty.Comments.Add(comment);
-        AddTrack(duty.CaseId, TrackType.CommentAdded, $"Comment added by '{userId}'.", new Dictionary<string, object?> {
-            ["dutyId"] = duty.Id,
-            ["userId"] = userId
-        });
-        return Task.FromResult(comment);
-    }
-
-    private Duty GetOpenDuty(Guid dutyId)
-    {
-        var duty = GetOpenOrClosedDuty(dutyId);
+        var duty = await GetDutyOrThrowAsync(session, dutyId, cancellationToken);
         if (duty.IsCompleted) {
             throw new InvalidOperationException($"Duty '{dutyId}' has already been completed.");
         }
@@ -170,27 +195,53 @@ public sealed class DutyService(
         return duty;
     }
 
-    private Duty GetOpenOrClosedDuty(Guid dutyId) =>
-        store.Duties.TryGetValue(dutyId, out var duty)
-            ? duty
-            : throw new InvalidOperationException($"Duty '{dutyId}' was not found.");
+    private static async Task<Duty> GetDutyOrThrowAsync(IRuntimeStoreSession session, Guid dutyId, CancellationToken cancellationToken) =>
+        await session.GetDutyAsync(dutyId, cancellationToken)
+            ?? throw new InvalidOperationException($"Duty '{dutyId}' was not found.");
 
-    private void AddTrack(Guid caseId, TrackType type, string message, Dictionary<string, object?> data)
+    private static async Task<CaseInstance> GetCaseOrThrowAsync(IRuntimeStoreSession session, Guid caseId, CancellationToken cancellationToken) =>
+        await session.GetCaseAsync(caseId, cancellationToken)
+            ?? throw new InvalidOperationException($"Case '{caseId}' was not found.");
+
+    private static DutyComment AddComment(
+        IRuntimeStoreSession session,
+        Duty duty,
+        CaseInstance instance,
+        string userId,
+        string text)
     {
-        store.Cases[caseId].Tracks.Add(new TrackEntry {
+        var comment = new DutyComment {
+            AuthorUserId = userId,
+            Text = text
+        };
+
+        duty.Comments.Add(comment);
+        AddTrack(instance, TrackType.CommentAdded, $"Comment added by '{userId}'.", new Dictionary<string, object?> {
+            ["dutyId"] = duty.Id,
+            ["userId"] = userId
+        });
+        session.Store(duty);
+        session.Store(instance);
+        return comment;
+    }
+
+    private static void AddTrack(CaseInstance instance, TrackType type, string message, Dictionary<string, object?> data) =>
+        instance.Tracks.Add(new TrackEntry {
             Type = type,
             Message = message,
             Data = data
         });
-    }
 }
 
 internal sealed class WorkflowRuntime(
     IWorkflowRegistry workflowRegistry,
-    InMemoryRuntimeStore store,
     IServiceProvider serviceProvider)
 {
-    public async Task AdvanceUntilWaitStateAsync(CaseInstance instance, string? actingUserId, CancellationToken cancellationToken)
+    public async Task AdvanceUntilWaitStateAsync(
+        CaseInstance instance,
+        IRuntimeStoreSession session,
+        string? actingUserId,
+        CancellationToken cancellationToken)
     {
         while (instance.Status is not CaseStatus.Done and not CaseStatus.Cancelled and not CaseStatus.Paused) {
             var workflow = workflowRegistry.Get(instance.WorkflowName);
@@ -226,7 +277,7 @@ internal sealed class WorkflowRuntime(
                     });
                     return;
                 case WorkflowStepType.User:
-                    EnsureDutyExists(instance, workflow, step, actingUserId);
+                    await EnsureDutyExistsAsync(instance, workflow, step, actingUserId, serviceProvider, session, cancellationToken);
                     instance.Status = CaseStatus.ToDo;
                     return;
                 default:
@@ -235,7 +286,12 @@ internal sealed class WorkflowRuntime(
         }
     }
 
-    public async Task MovePastUserStepAsync(CaseInstance instance, Duty duty, CompleteDutyRequest request, CancellationToken cancellationToken)
+    public async Task MovePastUserStepAsync(
+        CaseInstance instance,
+        Duty duty,
+        CompleteDutyRequest request,
+        IRuntimeStoreSession session,
+        CancellationToken cancellationToken)
     {
         var workflow = workflowRegistry.Get(instance.WorkflowName);
         var step = workflow.Steps[instance.CurrentStep];
@@ -256,12 +312,20 @@ internal sealed class WorkflowRuntime(
         }
 
         await TransitionToNextAsync(instance, workflow, step, context, request.TransitionName, request.CompletedByUserId, cancellationToken);
-        await AdvanceUntilWaitStateAsync(instance, request.CompletedByUserId, cancellationToken);
+        await AdvanceUntilWaitStateAsync(instance, session, request.CompletedByUserId, cancellationToken);
     }
 
-    private void EnsureDutyExists(CaseInstance instance, WorkflowDefinition workflow, WorkflowStepDefinition step, string? actingUserId)
+    private static async Task EnsureDutyExistsAsync(
+        CaseInstance instance,
+        WorkflowDefinition workflow,
+        WorkflowStepDefinition step,
+        string? actingUserId,
+        IServiceProvider services,
+        IRuntimeStoreSession session,
+        CancellationToken cancellationToken)
     {
-        var openDutyExists = store.Duties.Values.Any(duty =>
+        var duties = await session.GetDutiesAsync(cancellationToken);
+        var openDutyExists = duties.Any(duty =>
             duty.CaseId == instance.Id &&
             string.Equals(duty.StepName, step.Name, StringComparison.Ordinal) &&
             !duty.IsCompleted);
@@ -273,7 +337,7 @@ internal sealed class WorkflowRuntime(
         var assignee = step.AssignmentRule.ResolveAssignee(new AssignmentContext {
             Case = instance,
             Step = step,
-            Services = serviceProvider,
+            Services = services,
             ActingUserId = actingUserId
         });
 
@@ -285,7 +349,7 @@ internal sealed class WorkflowRuntime(
             Priority = step.Priority
         };
 
-        store.Duties[duty.Id] = duty;
+        session.Store(duty);
         instance.Tracks.Add(new TrackEntry {
             Type = TrackType.DutyCreated,
             Message = $"Duty '{duty.Title}' created.",

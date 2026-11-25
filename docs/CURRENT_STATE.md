@@ -14,19 +14,20 @@ As of 2026-11-22, the repository contains a working version 1 implementation of 
 - Claiming, fixed, conditional, and cyclic assignment rules
 - In-memory workflow registry
 - In-memory case and duty store
+- EF Core relational runtime persistence for SQL Server, PostgreSQL, and SQLite
 - Case tracking and duty comments
 - Minimal API for workflows, cases, and duties
 - Loan application example workflow
-- 10 passing unit tests
+- 11 passing unit and relational persistence tests
 - Blazor WebAssembly cartable with MudBlazor components
 
 ## Current Limitations
 
-- Runtime state is process-local and is lost when the application restarts.
-- The store and registry have no synchronization around dictionary writes.
-- `MiniBP.Infrastructure` has no implementations despite being included in the solution.
+- The sample API uses SQLite persistence, while the in-memory store remains available for tests.
+- Workflow definitions and executable callbacks remain code-first and are not persisted.
+- The sample creates its schema with `EnsureCreated`; production migrations and migration history are not included.
 - The sample API has no authentication or authorization.
-- Case and duty operations expose no durable repository abstraction.
+- The in-memory store and workflow registry do not provide synchronization; EF operations use transactions but do not yet detect conflicting updates across processes.
 - Workflow builder validation does not check every graph property, such as unreachable steps or cycles.
 - Gateway evaluation uses the first matching automatic transition.
 - Service and duty hooks are in-process callbacks rather than durable jobs.
@@ -37,4 +38,4 @@ As of 2026-11-22, the repository contains a working version 1 implementation of 
 
 ## Known Architectural Direction
 
-The cleanest next evolution is to introduce persistence and external infrastructure behind the existing service interfaces, while keeping workflow definitions code-first. Before production use, identity, authorization, transactional state updates, concurrency control, and durable execution should be added.
+Workflow definitions remain code-first while runtime persistence is provider-neutral behind `IRuntimeStore`. Before production use, identity, authorization, migration management, cross-process concurrency control, and durable execution should be added.
