@@ -16,6 +16,10 @@ public static class AdvertisementWorkflow
                 .AssignmentRule(AssignmentRules.Claiming()))
             .ManualTransition("Publish")
             .To("Published")
+            .OnBeforeTransition((context, _) => {
+                context.Case.FlowParameters["publishTime"] = DateTimeOffset.UtcNow;
+                return Task.CompletedTask;
+            })
             .EndWith("Published")
             .ManualTransition("Reject")
             .To("Rejected")
