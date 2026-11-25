@@ -13,7 +13,8 @@ Mini-BP is a lightweight, code-first workflow engine for .NET applications. It f
 
 - Code-first workflow definition with `WorkflowBuilder`
 - Sequential execution for start, service, gateway, user, and end steps
-- In-memory case runtime with duties, comments, and execution tracks
+- Case runtime with duties, comments, and execution tracks
+- EF Core persistence for SQL Server, PostgreSQL, and SQLite
 - Assignment rules for claiming, fixed users, conditional routing, and cyclic assignment
 - Minimal sample API for starting cases and working a cartable
 
@@ -33,7 +34,8 @@ Mini-BP is suitable for:
 ## Project Structure
 
 - `src/MiniBP/MiniBP.BPMS`: Core workflow abstractions, builder, runtime, and services
-- `src/MiniBP/MiniBP.Infrastructure`: Dependency injection registration for the in-memory runtime
+- `src/MiniBP/MiniBP.Infrastructure`: Placeholder for non-persistence infrastructure integrations
+- `src/MiniBP/MiniBP.Persistence.EntityFrameworkCore`: Relational runtime persistence
 - `src/MiniBP/MiniBP.Samples.Api`: Sample API and example `LoanApplication` workflow
 - `src/MiniBP/MiniBP.Samples.Cartable`: Blazor WebAssembly cartable UI using MudBlazor
 
@@ -46,3 +48,5 @@ The sample host registers a `LoanApplication` workflow:
 - `AmountGateway` routes the case
 - `ManagerApproval` creates a cyclically assigned duty
 - `Archive` and `Rejected` end the case
+
+The sample API uses SQLite persistence by default. Workflow definitions remain code-first and are registered when the application starts; case state, parameters, tracks, duties, and comments are stored relationally.

@@ -14,7 +14,7 @@ dotnet build MiniBP.sln
 dotnet test MiniBP.sln
 ```
 
-The current test suite contains 10 xUnit tests.
+The current test suite contains 11 xUnit tests.
 
 ## Run the Sample API
 
@@ -24,6 +24,18 @@ dotnet run
 ```
 
 In Development mode, OpenAPI and Scalar are available through the host configuration.
+The sample uses a local SQLite database (`minibp.db`) and creates its schema on startup for demonstration. Production applications should manage schema changes with EF Core migrations.
+
+## Configure relational persistence
+
+Reference `MiniBP.Persistence.EntityFrameworkCore` and register the EF Core runtime store with the provider and connection string of your choice:
+
+```csharp
+builder.Services.AddMiniBpEntityFrameworkPersistence(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("MiniBP")));
+```
+
+Use `UseSqlServer(...)` or `UseSqlite(...)` in the same registration callback for those providers. Runtime case data is durable; code-first workflow definitions must still be registered by the host at startup.
 
 ## Main API Areas
 

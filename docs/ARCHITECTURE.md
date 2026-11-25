@@ -13,11 +13,15 @@ MiniBP.BPMS public services
   +-- ICaseService
   +-- IDutyService
   |
-  v
-In-memory workflow registry and runtime store
+IRuntimeStore
+  |
+  +-- In-memory store
+  +-- EF Core relational store
 ```
 
-The sample API directly registers `MiniBP.BPMS.Abstractions` implementations. There is no persistence or external infrastructure implementation in the current state.
+`IWorkflowRegistry` keeps executable workflow definitions in the application. Runtime data is accessed through the storage-neutral `IRuntimeStore` transaction/session contract. The EF Core project implements that contract and maps cases, parameters, tracks, duties, and comments into relational tables.
+
+The EF Core persistence project supports SQL Server, PostgreSQL, and SQLite. Applications select the provider through EF Core options at registration time. Workflow definitions are not serialized: callbacks, assignment rules, and conditions remain code-first and must be registered by the host after startup.
 
 ## Workflow Definition
 
@@ -62,10 +66,13 @@ Completing a duty:
 
 ## Data Model
 
-The in-memory store contains dictionaries for:
+The runtime store persists:
 
-- `CaseInstance` records
-- `Duty` records
+- Case records and flow parameters
+- Execution tracks
+- Duty records and comments
+
+The in-memory runtime store remains available for tests and applications that do not need durable state. The storage contract is separate from EF Core so a non-relational implementation can be added without changing workflow execution services.
 
 Cases contain:
 

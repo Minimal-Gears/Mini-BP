@@ -1,9 +1,12 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using MiniBP.BPMS.Abstractions;
+using MiniBP.Persistence.EntityFrameworkCore;
 using MiniBP.Samples.Api.Contracts;
 using MiniBP.Samples.Api.Workflows;
 using Scalar.AspNetCore;
@@ -15,12 +18,15 @@ builder.Services.AddCors(options => options.AddPolicy("CartableWeb", policy =>
     policy.WithOrigins("http://localhost:5220", "https://localhost:7026")
         .AllowAnyHeader()
         .AllowAnyMethod()));
-builder.Services.AddSingleton<InMemoryRuntimeStore>();
 builder.Services.AddSingleton<IWorkflowRegistry, InMemoryWorkflowRegistry>();
-builder.Services.AddSingleton<ICaseService, CaseService>();
-builder.Services.AddSingleton<IDutyService, DutyService>();
+builder.Services.AddMiniBpEntityFrameworkPersistence(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("MiniBP") ?? "Data Source=minibp.db"));
 
 var app = builder.Build();
+
+await using (var scope = app.Services.CreateAsyncScope()) {
+    await scope.ServiceProvider.GetRequiredService<MiniBpDbContext>().Database.EnsureCreatedAsync();
+}
 
 app.UseCors("CartableWeb");
 
