@@ -19,8 +19,11 @@ builder.Services.AddCors(options => options.AddPolicy("CartableWeb", policy =>
         .AllowAnyHeader()
         .AllowAnyMethod()));
 builder.Services.AddSingleton<IWorkflowRegistry, InMemoryWorkflowRegistry>();
+var connectionString = builder.Configuration.GetConnectionString("MiniBP")
+    ?? throw new InvalidOperationException("Connection string 'MiniBP' is not configured.");
+
 builder.Services.AddMiniBpEntityFrameworkPersistence(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("MiniBP") ?? "Data Source=minibp.db"));
+    options.UseNpgsql(connectionString));
 
 var app = builder.Build();
 

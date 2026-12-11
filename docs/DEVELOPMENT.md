@@ -24,7 +24,23 @@ dotnet run
 ```
 
 In Development mode, OpenAPI and Scalar are available through the host configuration.
-The sample uses a local SQLite database (`minibp.db`) and applies the EF Core migrations shipped with `MiniBP.Persistence.EntityFrameworkCore` on startup.
+The sample uses PostgreSQL and applies the EF Core migrations shipped with `MiniBP.Persistence.EntityFrameworkCore` on startup.
+
+The connection string is read from `ConnectionStrings:MiniBP`. `appsettings.json` only contains a placeholder password, so supply the real value through user secrets or an environment variable before running:
+
+```bash
+cd src/MiniBP/MiniBP.Samples.Api
+dotnet user-secrets set "ConnectionStrings:MiniBP" "Host=localhost;Port=5432;Database=MiniBP;Username=postgres;Password=<your-password>"
+# or
+export ConnectionStrings__MiniBP="Host=localhost;Port=5432;Database=MiniBP;Username=postgres;Password=<your-password>"
+```
+
+The database itself must exist; `Database.MigrateAsync()` creates the tables but not the database. For a local instance:
+
+```bash
+docker run -d --name postgres -e POSTGRES_PASSWORD=<your-password> -p 5432:5432 postgres
+docker exec postgres createdb -U postgres MiniBP
+```
 
 ## Configure relational persistence
 
@@ -51,7 +67,7 @@ dotnet ef migrations add <MigrationName> \
 
 The sample host applies pending migrations at startup with `Database.MigrateAsync()`. Existing databases created before migrations were introduced must be recreated or baselined by inserting the initial migration into `__EFMigrationsHistory`.
 
-The design-time factory uses SQLite. The initial migration omits provider-specific store types so it can create the schema for SQLite, SQL Server, and PostgreSQL; review future migrations if you add provider-specific schema features.
+The design-time factory uses SQLite so migrations can be generated without a running database. The shipped migrations omit provider-specific store types (`.HasColumnType("TEXT")`, `.HasColumnType("INTEGER")`) so the same schema is created for SQLite, SQL Server, and PostgreSQL. When you add a migration, remove the `.HasColumnType(...)` lines from the new migration, its `.Designer.cs`, and `MiniBpDbContextModelSnapshot.cs`; otherwise the store types leak into the snapshot and the host provider reports `PendingModelChangesWarning` at startup.
 
 ## Main API Areas
 

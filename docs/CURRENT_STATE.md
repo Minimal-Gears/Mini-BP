@@ -25,7 +25,7 @@ As of 2026-11-22, the repository contains a working version 1 implementation of 
 
 ## Current Limitations
 
-- The sample API uses SQLite persistence, while the in-memory store remains available for tests.
+- The sample API uses PostgreSQL persistence, while the in-memory store remains available for tests.
 - Workflow definitions and executable callbacks remain code-first and are not persisted.
 - The initial migration is provider-agnostic; provider-specific schema features will require provider-specific migration assemblies.
 - The sample API has no authentication or authorization.

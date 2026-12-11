@@ -50,4 +50,4 @@ The sample host registers a `LoanApplication` workflow:
 - `ManagerApproval` creates a cyclically assigned duty
 - `Archive` and `Rejected` end the case
 
-The sample API uses SQLite persistence by default. Workflow definitions remain code-first and are registered when the application starts; case state, parameters, tracks, duties, and comments are stored relationally.
+The sample API uses PostgreSQL persistence. Workflow definitions remain code-first and are registered when the application starts; case state, parameters, tracks, duties, and comments are stored relationally.
