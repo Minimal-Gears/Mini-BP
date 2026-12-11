@@ -39,7 +39,7 @@ public sealed class RelationalPersistenceTests
         await using var provider = services.BuildServiceProvider();
 
         await using (var scope = provider.CreateAsyncScope()) {
-            await scope.ServiceProvider.GetRequiredService<MiniBpDbContext>().Database.EnsureCreatedAsync();
+            await scope.ServiceProvider.GetRequiredService<MiniBpDbContext>().Database.MigrateAsync();
         }
 
         Guid caseId;

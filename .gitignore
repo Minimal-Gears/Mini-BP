@@ -9,3 +9,7 @@
 /.idea/
 /src/**/obj/*
 /src/**/bin/*
+# Local SQLite databases
+*.db
+*.db-shm
+*.db-wal

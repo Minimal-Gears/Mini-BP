@@ -15,7 +15,7 @@ Mini-BP is a lightweight, code-first workflow engine for .NET applications. It f
 - Optional form routes on steps for UI navigation
 - Sequential execution for start, service, gateway, user, and end steps
 - Case runtime with duties, comments, and execution tracks
-- EF Core persistence for SQL Server, PostgreSQL, and SQLite
+- EF Core persistence for SQL Server, PostgreSQL, and SQLite with shipped migrations
 - Assignment rules for claiming, fixed users, conditional routing, and cyclic assignment
 - Minimal sample API for starting cases and working a cartable
 

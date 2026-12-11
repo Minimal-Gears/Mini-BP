@@ -25,7 +25,7 @@ builder.Services.AddMiniBpEntityFrameworkPersistence(options =>
 var app = builder.Build();
 
 await using (var scope = app.Services.CreateAsyncScope()) {
-    await scope.ServiceProvider.GetRequiredService<MiniBpDbContext>().Database.EnsureCreatedAsync();
+    await scope.ServiceProvider.GetRequiredService<MiniBpDbContext>().Database.MigrateAsync();
 }
 
 app.UseCors("CartableWeb");

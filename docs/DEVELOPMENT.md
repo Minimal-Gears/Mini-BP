@@ -24,7 +24,7 @@ dotnet run
 ```
 
 In Development mode, OpenAPI and Scalar are available through the host configuration.
-The sample uses a local SQLite database (`minibp.db`) and creates its schema on startup for demonstration. Production applications should manage schema changes with EF Core migrations.
+The sample uses a local SQLite database (`minibp.db`) and applies the EF Core migrations shipped with `MiniBP.Persistence.EntityFrameworkCore` on startup.
 
 ## Configure relational persistence
 
@@ -36,6 +36,22 @@ builder.Services.AddMiniBpEntityFrameworkPersistence(options =>
 ```
 
 Use `UseSqlServer(...)` or `UseSqlite(...)` in the same registration callback for those providers. Runtime case data is durable; code-first workflow definitions must still be registered by the host at startup.
+
+## Database Migrations
+
+The persistence library ships EF Core migrations and a design-time factory. Add a migration after changing the model:
+
+```bash
+cd src/MiniBP
+dotnet ef migrations add <MigrationName> \
+  --project MiniBP.Persistence.EntityFrameworkCore \
+  --startup-project MiniBP.Persistence.EntityFrameworkCore \
+  --output-dir Migrations
+```
+
+The sample host applies pending migrations at startup with `Database.MigrateAsync()`. Existing databases created before migrations were introduced must be recreated or baselined by inserting the initial migration into `__EFMigrationsHistory`.
+
+The design-time factory uses SQLite. The initial migration omits provider-specific store types so it can create the schema for SQLite, SQL Server, and PostgreSQL; review future migrations if you add provider-specific schema features.
 
 ## Main API Areas
 

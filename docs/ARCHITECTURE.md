@@ -21,7 +21,7 @@ IRuntimeStore
 
 `IWorkflowRegistry` keeps executable workflow definitions in the application. Runtime data is accessed through the storage-neutral `IRuntimeStore` transaction/session contract. The EF Core project implements that contract and maps cases, parameters, tracks, duties, and comments into relational tables.
 
-The EF Core persistence project supports SQL Server, PostgreSQL, and SQLite. Applications select the provider through EF Core options at registration time. Workflow definitions are not serialized: callbacks, assignment rules, and conditions remain code-first and must be registered by the host after startup.
+The EF Core persistence project supports SQL Server, PostgreSQL, and SQLite. Applications select the provider through EF Core options at registration time. Workflow definitions are not serialized: callbacks, assignment rules, and conditions remain code-first and must be registered by the host after startup. The persistence library ships EF Core migrations and a design-time factory; the host applies pending migrations at startup.
 
 ## Workflow Definition
 

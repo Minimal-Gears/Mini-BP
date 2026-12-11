@@ -16,6 +16,7 @@ As of 2026-11-22, the repository contains a working version 1 implementation of 
 - In-memory workflow registry
 - In-memory case and duty store
 - EF Core relational runtime persistence for SQL Server, PostgreSQL, and SQLite
+- EF Core migrations and a design-time factory in the persistence library
 - Case tracking and duty comments
 - Minimal API for workflows, cases, and duties
 - Loan application example workflow
@@ -26,7 +27,7 @@ As of 2026-11-22, the repository contains a working version 1 implementation of 
 
 - The sample API uses SQLite persistence, while the in-memory store remains available for tests.
 - Workflow definitions and executable callbacks remain code-first and are not persisted.
-- The sample creates its schema with `EnsureCreated`; production migrations and migration history are not included.
+- The initial migration is provider-agnostic; provider-specific schema features will require provider-specific migration assemblies.
 - The sample API has no authentication or authorization.
 - The in-memory store and workflow registry do not provide synchronization; EF operations use transactions but do not yet detect conflicting updates across processes.
 - Workflow builder validation does not check every graph property, such as unreachable steps or cycles.
