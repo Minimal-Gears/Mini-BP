@@ -21,6 +21,17 @@ IRuntimeStore
 
 `IWorkflowRegistry` keeps executable workflow definitions in the application. Runtime data is accessed through the storage-neutral `IRuntimeStore` transaction/session contract. The EF Core project implements that contract and maps cases, parameters, tracks, duties, and comments into relational tables.
 
+## Cartable
+
+A **Cartable** is the work-management layer presented to users for duties created by workflow execution. It includes:
+
+- **Inbox**: duties assigned to the current user or eligible for that user to claim.
+- **Participated**: duties and cases where the current user has taken part.
+- **Unassigned**: open duties that do not have an assignee.
+- **Supervisor**: an authorized, cross-system view for supervisors to watch and search all duties.
+
+Supervisor access must be enforced by the host application. Mini-BP core services expose duty, case, claim, comment, and completion operations, but authorization policy and the mapping of participated, unassigned, and supervisor visibility remain host integration concerns.
+
 The EF Core persistence project supports SQL Server, PostgreSQL, and SQLite. Applications select the provider through EF Core options at registration time. Workflow definitions are not serialized: callbacks, assignment rules, and conditions remain code-first and must be registered by the host after startup. The persistence library ships EF Core migrations and a design-time factory; the host applies pending migrations at startup.
 
 ## Workflow Definition

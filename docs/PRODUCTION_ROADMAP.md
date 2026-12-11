@@ -6,6 +6,17 @@ This roadmap defines the work required to make Mini-BP a production-ready, reusa
 
 The target is a lightweight BPMS for .NET applications, not a general-purpose enterprise BPM suite. Workflow definitions stay code-first. Mini-BP owns workflow execution state, work assignment, and workflow history. The destination application's domain model remains authoritative for business facts and business decisions.
 
+## Cartable definition
+
+A **Cartable** is the complete work-management interface for a user's duties. It includes:
+
+- **Inbox**: duties assigned to the user or eligible for the user to claim.
+- **Participated**: duties and cases in which the user has participated.
+- **Unassigned**: duties that do not have an assignee.
+- **Supervisor**: an authorized view for supervisors to watch and search across all duties.
+
+The host application must implement identity, role/permission policy, and cross-duty queries for the Participated, Unassigned, and Supervisor views. A Supervisor view must never expose duties without server-side authorization.
+
 ## Target architecture and decisions
 
 - **Workflow definitions:** registered by the host in code. Persist a definition/version identifier on each case so running cases can continue against a deliberate version after deployment.

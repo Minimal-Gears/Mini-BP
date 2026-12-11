@@ -2,6 +2,17 @@
 
 Mini-BP is a lightweight, code-first workflow engine for .NET applications. It focuses on sequential process execution, a task inbox (cartable), and a fluent API for defining workflows in C#.
 
+## Cartable definition
+
+A **Cartable** in Mini-BP is a work-management system that gives users access to human duties:
+
+- **Inbox**: duties assigned to the user or available for that user to work on.
+- **Participated**: duties and cases in which the user has participated.
+- **Unassigned**: duties that have not yet been assigned to a user.
+- **Supervisor**: an authorized supervisor view used to watch and search across all duties.
+
+The Supervisor view is restricted to users with the appropriate authorization. The sample application's current Cartable UI provides an inbox-style view and case history; Participated, Unassigned, and Supervisor views are documentation concepts for future or host-specific implementations until separate APIs and authorization are added.
+
 ## Documentation
 
 - [Project overview](docs/PROJECT_OVERVIEW.md)

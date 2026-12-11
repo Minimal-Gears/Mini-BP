@@ -112,6 +112,17 @@ dotnet run
 
 The default development URLs are `http://localhost:5121` for the API and `http://localhost:5220` for the cartable. The cartable launch profiles do not start a browser automatically; open the URL manually. To debug Blazor client-side code in Rider, select an installed Chromium-based browser in the run configuration.
 
+## Cartable Views
+
+A **Cartable** in Mini-BP is the work-management interface for human duties:
+
+- **Inbox**: duties assigned to the current user or available for that user to claim.
+- **Participated**: duties and cases in which the current user has participated.
+- **Unassigned**: duties that no user has claimed or been assigned.
+- **Supervisor**: an authorized view for supervisors to watch and search across all duties.
+
+The sample UI currently demonstrates an Inbox-style duty list and case history. Hosts that add Participated, Unassigned, or Supervisor views must provide corresponding secured queries and authorization rather than exposing unfiltered duty data.
+
 ## Defining a Workflow
 
 Example:

@@ -23,6 +23,12 @@ As of 2026-11-22, the repository contains a working version 1 implementation of 
 - 14 passing unit and relational persistence tests
 - Blazor WebAssembly cartable with MudBlazor components
 
+## Cartable Scope
+
+In Mini-BP, a **Cartable** includes an **Inbox** for a user's assigned or claimable work, a **Participated** page for work and cases the user has participated in, an **Unassigned** page for duties awaiting assignment, and a supervisor-only view for watching and searching all duties.
+
+The current sample implementation provides an Inbox-style view and case history. Participated, Unassigned, and Supervisor views are not yet implemented in the sample, and Supervisor access will require host-supplied authentication and authorization.
+
 ## Current Limitations
 
 - The sample API uses PostgreSQL persistence, while the in-memory store remains available for tests.
