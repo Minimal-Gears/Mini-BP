@@ -78,6 +78,16 @@ dotnet test MiniBP.BPMS.Tests
 
 The integration tests use existing databases and create uniquely identified records; point them at dedicated test databases, not production databases.
 
+## Pack and publish NuGet packages
+
+`MiniBP.BPMS` and `MiniBP.Persistence.EntityFrameworkCore` publish as `MinimalGears.MiniBP` and `MinimalGears.MiniBP.EntityFrameworkCore`. Both use MinVer. Create a Git tag such as `v1.2.3` for a stable package version; builds between tags receive a prerelease version. Publish both packages to a Nexus NuGet hosted repository with:
+
+```bash
+./scripts/publish-nuget.sh
+```
+
+The script prompts for the NuGet repository URL, username, and password, packs both projects in Release mode, then pushes the packages. Credentials are written only to a temporary NuGet configuration file with owner-only permissions and are removed when the script exits. Supply the hosted NuGet repository URL (not a group/proxy URL); ensure the credentials have permission to publish packages.
+
 ## Main API Areas
 
 | Area | Operations |

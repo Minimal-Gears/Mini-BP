@@ -4,10 +4,19 @@
         <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
+        <IsPackable>true</IsPackable>
+        <PackageId>MinimalGears.MiniBP.EntityFrameworkCore</PackageId>
+        <Description>Entity Framework Core persistence provider for Mini-BP workflows.</Description>
+        <PackageTags>workflow;entity-framework-core;sqlserver;postgresql;sqlite;minibp</PackageTags>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <RepositoryUrl>https://github.com/Minimal-Gears/Mini-BP</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
     </PropertyGroup>
 
     <ItemGroup>
       <ProjectReference Include="..\MiniBP.BPMS\MiniBP.BPMS.csproj" />
+      <PackageReference Include="MinVer" Version="6.0.0" PrivateAssets="all" />
+      <None Include="..\..\..\README.md" Pack="true" PackagePath="\" />
     </ItemGroup>
 
     <ItemGroup>

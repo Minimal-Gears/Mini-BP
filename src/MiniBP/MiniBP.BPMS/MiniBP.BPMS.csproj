@@ -5,6 +5,18 @@
         <LangVersion>14</LangVersion>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
+        <IsPackable>true</IsPackable>
+        <PackageId>MinimalGears.MiniBP</PackageId>
+        <Description>Core workflow abstractions, runtime, and services for Mini-BP.</Description>
+        <PackageTags>workflow;business-process;minibp</PackageTags>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <RepositoryUrl>https://github.com/Minimal-Gears/Mini-BP</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
     </PropertyGroup>
+
+    <ItemGroup>
+        <None Include="..\..\..\README.md" Pack="true" PackagePath="\" />
+        <PackageReference Include="MinVer" Version="6.0.0" PrivateAssets="all" />
+    </ItemGroup>
 
 </Project>
