@@ -26,7 +26,9 @@ dotnet run
 In Development mode, OpenAPI and Scalar are available through the host configuration.
 The sample uses PostgreSQL and applies the EF Core migrations shipped with `MiniBP.Persistence.EntityFrameworkCore` on startup.
 
-The connection string is read from `ConnectionStrings:MiniBP`. `appsettings.json` only contains a placeholder password, so supply the real value through user secrets or an environment variable before running:
+Configuration follows the standard ASP.NET Core conventions: the content root is the working directory, and the project uses `Microsoft.NET.Sdk.Web`, which copies `appsettings*.json` to the output folder on build. Run the host from the project directory (or set the working directory of your IDE run configuration to it); launching it from another directory produces `Connection string 'MiniBP' is not configured.`
+
+The connection string is read from `ConnectionStrings:MiniBP`. The tracked `appsettings.json` only contains a placeholder password, so store the real value in user secrets or pass it as an environment variable:
 
 ```bash
 cd src/MiniBP/MiniBP.Samples.Api
@@ -34,6 +36,8 @@ dotnet user-secrets set "ConnectionStrings:MiniBP" "Host=localhost;Port=5432;Dat
 # or
 export ConnectionStrings__MiniBP="Host=localhost;Port=5432;Database=MiniBP;Username=postgres;Password=<your-password>"
 ```
+
+User secrets are loaded automatically in the `Development` environment, which is what `dotnet run` uses through `launchSettings.json`. Use the environment variable for other environments.
 
 The database itself must exist; `Database.MigrateAsync()` creates the tables but not the database. For a local instance:
 
