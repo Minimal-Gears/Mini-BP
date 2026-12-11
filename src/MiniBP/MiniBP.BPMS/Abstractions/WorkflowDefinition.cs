@@ -20,10 +20,29 @@ public sealed class WorkflowStepDefinition
     public required string Name { get; init; }
     public required WorkflowStepType Type { get; init; }
     public string? Title { get; init; }
+    public string? FormRoute { get; init; }
     public int Priority { get; init; }
     public IAssignmentRule AssignmentRule { get; init; } = AssignmentRules.Claiming();
     public Func<ExecutionContext, CancellationToken, Task>? ServiceAction { get; init; }
     public StepHooks Hooks { get; init; } = new();
+
+    public string? GetFormRoute(IReadOnlyDictionary<string, string>? routeValues = null)
+    {
+        if (string.IsNullOrWhiteSpace(FormRoute)) {
+            return null;
+        }
+
+        var route = FormRoute;
+        if (routeValues is null) {
+            return route;
+        }
+
+        foreach (var (key, value) in routeValues) {
+            route = route.Replace($"{{{key}}}", value, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return route;
+    }
 }
 
 public sealed class WorkflowTransitionDefinition

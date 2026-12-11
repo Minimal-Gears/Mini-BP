@@ -49,7 +49,7 @@ app.MapGet("/", () => TypedResults.Ok(new {
 app.MapGet("/workflows", (IWorkflowRegistry registry) =>
     TypedResults.Ok(registry.GetAll().Select(workflow => new {
         workflow.Name,
-        Steps = workflow.Steps.Values.Select(step => new { step.Name, Type = step.Type.ToString(), step.Title })
+        Steps = workflow.Steps.Values.Select(step => new { step.Name, Type = step.Type.ToString(), step.Title, step.FormRoute })
     })));
 
 app.MapPost("/cases", async (StartWorkflowCaseRequest request, ICaseService caseService, CancellationToken cancellationToken) =>

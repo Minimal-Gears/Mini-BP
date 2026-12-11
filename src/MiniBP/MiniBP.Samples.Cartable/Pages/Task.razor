@@ -195,9 +195,10 @@ else if (_duty is not null)
             else
             {
                 _case = await Api.GetCaseAsync(_duty.CaseId);
-                if (_case is { WorkflowName: "Advertisement", CurrentStep: "ReviewAdvertisement" })
+                var formRoute = await ResolveFormRouteAsync(_duty, _case);
+                if (!string.IsNullOrWhiteSpace(formRoute))
                 {
-                    Navigation.NavigateTo($"/advertisements/review/{DutyId}", replace: true);
+                    Navigation.NavigateTo(formRoute, replace: true);
                 }
             }
         }
@@ -208,6 +209,28 @@ else if (_duty is not null)
         finally
         {
             _loading = false;
+        }
+    }
+
+    private async System.Threading.Tasks.Task<string?> ResolveFormRouteAsync(DutyModel duty, CaseModel? instance)
+    {
+        if (instance is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var workflows = await Api.GetWorkflowsAsync();
+            var step = workflows
+                .FirstOrDefault(workflow => workflow.Name == instance.WorkflowName)?
+                .Steps.FirstOrDefault(item => item.Name == duty.StepName);
+
+            return step?.GetFormRoute(duty.Id);
+        }
+        catch
+        {
+            return null;
         }
     }
 

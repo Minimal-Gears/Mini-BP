@@ -14,7 +14,7 @@ dotnet build MiniBP.sln
 dotnet test MiniBP.sln
 ```
 
-The current test suite contains 11 xUnit tests.
+The current test suite contains 14 xUnit tests.
 
 ## Run the Sample API
 
@@ -73,12 +73,15 @@ var workflow = WorkflowBuilder
     .Then("Review")
     .UserStep("Review", step => step
         .Title("Review request")
+        .Form("/reviews/{dutyId}")
         .AssignmentRule(AssignmentRules.Claiming())
         .Priority(10))
     .Then("Done")
     .EndWith("Done")
     .Build();
 ```
+
+Steps can declare an optional form route with `.Form(...)`, or with `.Form(...)` after `StartWith`/`EndWith` to target the current step. Route tokens such as `{dutyId}` are replaced by the caller when the form is opened, using `WorkflowStepDefinition.GetFormRoute(...)` or equivalent client-side logic. Form routes are UI metadata and do not affect workflow execution.
 
 Register the built definition with `IWorkflowRegistry`, then start cases through `ICaseService`.
 

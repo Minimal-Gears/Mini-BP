@@ -39,6 +39,10 @@ public sealed class DutyApiClient(HttpClient http)
         await http.GetFromJsonAsync<IReadOnlyCollection<CaseModel>>("cases")
         ?? [];
 
+    public async Task<IReadOnlyCollection<WorkflowModel>> GetWorkflowsAsync() =>
+        await http.GetFromJsonAsync<IReadOnlyCollection<WorkflowModel>>("workflows")
+        ?? [];
+
     public Task<DutyModel?> GetDutyAsync(Guid dutyId) =>
         http.GetFromJsonAsync<DutyModel>($"duties/{dutyId}");
 

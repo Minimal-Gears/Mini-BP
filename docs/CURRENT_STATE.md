@@ -11,6 +11,7 @@ As of 2026-11-22, the repository contains a working version 1 implementation of 
 - Automatic and named manual transitions
 - Workflow-level before/after transition hooks
 - Before/after duty execution hooks
+- Optional per-step form routes exposed with workflow definitions
 - Claiming, fixed, conditional, and cyclic assignment rules
 - In-memory workflow registry
 - In-memory case and duty store
@@ -18,7 +19,7 @@ As of 2026-11-22, the repository contains a working version 1 implementation of 
 - Case tracking and duty comments
 - Minimal API for workflows, cases, and duties
 - Loan application example workflow
-- 11 passing unit and relational persistence tests
+- 14 passing unit and relational persistence tests
 - Blazor WebAssembly cartable with MudBlazor components
 
 ## Current Limitations

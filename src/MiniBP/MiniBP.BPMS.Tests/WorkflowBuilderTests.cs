@@ -33,6 +33,55 @@ public sealed class WorkflowBuilderTests
     }
 
     [Fact]
+    public void UserStep_Form_Configures_Form_Route()
+    {
+        var workflow = WorkflowBuilder
+            .Create("FormFlow")
+            .StartWith("Start")
+            .Then("Review")
+            .UserStep("Review", step => step
+                .Title("Review")
+                .Form("/reviews/{dutyId}"))
+            .Then("Done")
+            .EndWith("Done")
+            .Build();
+
+        var step = workflow.Steps["Review"];
+
+        Assert.Equal("/reviews/{dutyId}", step.FormRoute);
+        Assert.Equal("/reviews/42", step.GetFormRoute(new Dictionary<string, string> {
+            ["dutyId"] = "42"
+        }));
+    }
+
+    [Fact]
+    public void Form_On_Current_Step_Configures_Form_Route()
+    {
+        var workflow = WorkflowBuilder
+            .Create("StartFormFlow")
+            .StartWith("Create")
+            .Form("/create")
+            .Then("Done")
+            .EndWith("Done")
+            .Build();
+
+        Assert.Equal("/create", workflow.Steps["Create"].FormRoute);
+        Assert.Null(workflow.Steps["Done"].FormRoute);
+    }
+
+    [Fact]
+    public void Form_Throws_When_Route_Is_Empty()
+    {
+        var builder = WorkflowBuilder
+            .Create("BlankForm")
+            .StartWith("Start");
+
+        var exception = Assert.Throws<ArgumentException>(() => builder.Form(" "));
+
+        Assert.Contains("Form route cannot be empty", exception.Message);
+    }
+
+    [Fact]
     public void Build_Creates_Manual_Transitions_And_Hooks()
     {
         var beforeCalled = false;

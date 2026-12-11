@@ -54,6 +54,13 @@ public sealed class WorkflowBuilder
         return this;
     }
 
+    public WorkflowBuilder Form(string route)
+    {
+        EnsureCurrentStep();
+        _steps[_currentStep!].FormRoute = NormalizeFormRoute(route);
+        return this;
+    }
+
     public WorkflowBuilder Then(string nextStep)
     {
         EnsureCurrentStep();
@@ -139,6 +146,15 @@ public sealed class WorkflowBuilder
         configure(state);
     }
 
+    private static string NormalizeFormRoute(string route)
+    {
+        if (string.IsNullOrWhiteSpace(route)) {
+            throw new ArgumentException("Form route cannot be empty.", nameof(route));
+        }
+
+        return route.Trim();
+    }
+
     private void EnsureCurrentStep()
     {
         if (string.IsNullOrWhiteSpace(_currentStep)) {
@@ -174,6 +190,7 @@ public sealed class WorkflowBuilder
         public string Name { get; } = name;
         public WorkflowStepType Type { get; } = type;
         public string? Title { get; set; }
+        public string? FormRoute { get; set; }
         public int Priority { get; set; }
         public IAssignmentRule AssignmentRule { get; set; } = AssignmentRules.Claiming();
         public Func<ExecutionContext, CancellationToken, Task>? ServiceAction { get; set; }
@@ -185,6 +202,7 @@ public sealed class WorkflowBuilder
                 Name = Name,
                 Type = Type,
                 Title = Title,
+                FormRoute = FormRoute,
                 Priority = Priority,
                 AssignmentRule = AssignmentRule,
                 ServiceAction = ServiceAction,
@@ -213,6 +231,12 @@ public sealed class WorkflowBuilder
         public UserStepBuilder Priority(int priority)
         {
             _state.Priority = priority;
+            return this;
+        }
+
+        public UserStepBuilder Form(string route)
+        {
+            _state.FormRoute = NormalizeFormRoute(route);
             return this;
         }
 

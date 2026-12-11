@@ -30,8 +30,11 @@ The EF Core persistence project supports SQL Server, PostgreSQL, and SQLite. App
 - Exactly one start step
 - At least one end step
 - Named, typed steps
+- Optional per-step form routes
 - Automatic and manual transitions
 - Optional workflow and duty hooks
+
+Steps may declare a UI form route with `.Form("/path/{dutyId}")`. The route is stored on `WorkflowStepDefinition.FormRoute`, exposed alongside the workflow definition, and can be resolved with `GetFormRoute(routeValues)`. Form routes are UI metadata; the runtime does not use them during execution.
 
 Supported step types are:
 
