@@ -8,6 +8,7 @@ Mini-BP is a lightweight, code-first workflow engine for .NET applications. It f
 - [Architecture](docs/ARCHITECTURE.md)
 - [Developer guide](docs/DEVELOPMENT.md)
 - [Current-state assessment](docs/CURRENT_STATE.md)
+- [Production readiness and client integration roadmap](docs/PRODUCTION_ROADMAP.md)
 
 ## Features
 
