@@ -19,11 +19,29 @@ builder.Services.AddCors(options => options.AddPolicy("CartableWeb", policy =>
         .AllowAnyHeader()
         .AllowAnyMethod()));
 builder.Services.AddSingleton<IWorkflowRegistry, InMemoryWorkflowRegistry>();
-var connectionString = builder.Configuration.GetConnectionString("MiniBP")
-    ?? throw new InvalidOperationException("Connection string 'MiniBP' is not configured.");
+var databaseProvider = builder.Configuration["Database:Provider"] ?? "PostgreSQL";
+var connectionStringName = databaseProvider switch {
+    "PostgreSQL" => "MiniBP_PostgreSQL",
+    "SqlServer" => "MiniBP_SqlServer",
+    "SQLite" => "MiniBP_SQLite",
+    _ => throw new InvalidOperationException($"Unsupported database provider '{databaseProvider}'.")
+};
+var connectionString = builder.Configuration.GetConnectionString(connectionStringName)
+    ?? throw new InvalidOperationException($"Connection string '{connectionStringName}' is not configured.");
 
-builder.Services.AddMiniBpEntityFrameworkPersistence(options =>
-    options.UseNpgsql(connectionString));
+builder.Services.AddMiniBpEntityFrameworkPersistence(options => {
+    switch (databaseProvider) {
+        case "PostgreSQL":
+            options.UseNpgsql(connectionString);
+            break;
+        case "SqlServer":
+            options.UseSqlServer(connectionString);
+            break;
+        case "SQLite":
+            options.UseSqlite(connectionString);
+            break;
+    }
+});
 
 var app = builder.Build();
 

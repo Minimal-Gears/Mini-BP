@@ -14,7 +14,25 @@ public sealed class RelationalPersistenceTests
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
+        await AssertRelationalPersistenceAsync(options => options.UseSqlite(connection));
+    }
 
+    [SqlServerIntegrationFact]
+    public async Task SqlServer_Migrations_And_Persistence_Work()
+    {
+        var connectionString = GetRequiredConnectionString("ConnectionStrings__MiniBP_SqlServer");
+        await AssertRelationalPersistenceAsync(options => options.UseSqlServer(connectionString));
+    }
+
+    [PostgreSqlIntegrationFact]
+    public async Task PostgreSql_Migrations_And_Persistence_Work()
+    {
+        var connectionString = GetRequiredConnectionString("ConnectionStrings__MiniBP_PostgreSQL");
+        await AssertRelationalPersistenceAsync(options => options.UseNpgsql(connectionString));
+    }
+
+    private static async Task AssertRelationalPersistenceAsync(Action<DbContextOptionsBuilder> configureDbContext)
+    {
         var workflow = WorkflowBuilder
             .Create("PersistedFlow")
             .StartWith("Start")
@@ -35,11 +53,14 @@ public sealed class RelationalPersistenceTests
 
         var services = new ServiceCollection();
         services.AddSingleton<IWorkflowRegistry>(registry);
-        services.AddMiniBpEntityFrameworkPersistence(options => options.UseSqlite(connection));
+        services.AddMiniBpEntityFrameworkPersistence(configureDbContext);
         await using var provider = services.BuildServiceProvider();
 
         await using (var scope = provider.CreateAsyncScope()) {
-            await scope.ServiceProvider.GetRequiredService<MiniBpDbContext>().Database.MigrateAsync();
+            var database = scope.ServiceProvider.GetRequiredService<MiniBpDbContext>().Database;
+            await database.MigrateAsync();
+            Assert.Contains("20261211154414_InitialCreate", await database.GetAppliedMigrationsAsync());
+            Assert.Empty(await database.GetPendingMigrationsAsync());
         }
 
         Guid caseId;
@@ -50,7 +71,9 @@ public sealed class RelationalPersistenceTests
                 Parameters = new Dictionary<string, object?> { ["amount"] = 1200 }
             });
             caseId = instance.Id;
-            dutyId = Assert.Single(await scope.ServiceProvider.GetRequiredService<IDutyService>().GetInboxAsync()).Id;
+            dutyId = Assert.Single(
+                await scope.ServiceProvider.GetRequiredService<IDutyService>().GetInboxAsync(),
+                duty => duty.CaseId == caseId).Id;
         }
 
         await using (var scope = provider.CreateAsyncScope()) {
@@ -78,6 +101,32 @@ public sealed class RelationalPersistenceTests
             Assert.NotNull(persistedDuty);
             Assert.True(persistedDuty.IsCompleted);
             Assert.Equal("Reviewed.", Assert.Single(persistedDuty.Comments).Text);
+        }
+    }
+
+    private static string GetRequiredConnectionString(string environmentVariable)
+    {
+        return Environment.GetEnvironmentVariable(environmentVariable)
+            ?? throw new InvalidOperationException($"Environment variable '{environmentVariable}' must be set.");
+    }
+}
+
+public sealed class SqlServerIntegrationFactAttribute : FactAttribute
+{
+    public SqlServerIntegrationFactAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ConnectionStrings__MiniBP_SqlServer"))) {
+            Skip = "Set ConnectionStrings__MiniBP_SqlServer to run SQL Server integration tests.";
+        }
+    }
+}
+
+public sealed class PostgreSqlIntegrationFactAttribute : FactAttribute
+{
+    public PostgreSqlIntegrationFactAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ConnectionStrings__MiniBP_PostgreSQL"))) {
+            Skip = "Set ConnectionStrings__MiniBP_PostgreSQL to run PostgreSQL integration tests.";
         }
     }
 }

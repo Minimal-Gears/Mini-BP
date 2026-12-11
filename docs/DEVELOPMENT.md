@@ -14,7 +14,7 @@ dotnet build MiniBP.sln
 dotnet test MiniBP.sln
 ```
 
-The current test suite contains 14 xUnit tests.
+The SQLite relational persistence test runs by default. SQL Server and PostgreSQL integration tests run when their respective connection strings are configured.
 
 ## Run the Sample API
 
@@ -23,39 +23,33 @@ cd src/MiniBP/MiniBP.Samples.Api
 dotnet run
 ```
 
-In Development mode, OpenAPI and Scalar are available through the host configuration.
-The sample uses PostgreSQL and applies the EF Core migrations shipped with `MiniBP.Persistence.EntityFrameworkCore` on startup.
+In Development mode, OpenAPI and Scalar are available through the host configuration. The sample applies the EF Core migrations shipped with `MiniBP.Persistence.EntityFrameworkCore` on startup.
 
-Configuration follows the standard ASP.NET Core conventions: the content root is the working directory, and the project uses `Microsoft.NET.Sdk.Web`, which copies `appsettings*.json` to the output folder on build. Run the host from the project directory (or set the working directory of your IDE run configuration to it); launching it from another directory produces `Connection string 'MiniBP' is not configured.`
+Configuration follows the standard ASP.NET Core conventions: the content root is the working directory, and the project uses `Microsoft.NET.Sdk.Web`, which copies `appsettings*.json` to the output folder on build. Run the host from the project directory (or set the working directory of your IDE run configuration to it).
 
-The connection string is read from `ConnectionStrings:MiniBP`. The tracked `appsettings.json` only contains a placeholder password, so store the real value in user secrets or pass it as an environment variable:
+Select the database with `Database:Provider` (`PostgreSQL`, `SqlServer`, or `SQLite`). The tracked `appsettings.json` defines connection strings named `MiniBP_PostgreSQL`, `MiniBP_SqlServer`, and `MiniBP_SQLite`; external database passwords are placeholders. Keep real credentials in user secrets or environment variables:
 
 ```bash
 cd src/MiniBP/MiniBP.Samples.Api
-dotnet user-secrets set "ConnectionStrings:MiniBP" "Host=localhost;Port=5432;Database=MiniBP;Username=postgres;Password=<your-password>"
-# or
-export ConnectionStrings__MiniBP="Host=localhost;Port=5432;Database=MiniBP;Username=postgres;Password=<your-password>"
+dotnet user-secrets set "ConnectionStrings:MiniBP_PostgreSQL" "Host=localhost;Port=5432;Database=MiniBP;Username=postgres;Password=<your-password>"
+dotnet user-secrets set "ConnectionStrings:MiniBP_SqlServer" "Server=localhost;Database=MiniBp;User Id=sa;Password=<your-password>;TrustServerCertificate=True"
+# Environment variable example:
+export Database__Provider=SqlServer
+export ConnectionStrings__MiniBP_SqlServer="Server=localhost;Database=MiniBp;User Id=sa;Password=<your-password>;TrustServerCertificate=True"
 ```
 
-User secrets are loaded automatically in the `Development` environment, which is what `dotnet run` uses through `launchSettings.json`. Use the environment variable for other environments.
-
-The database itself must exist; `Database.MigrateAsync()` creates the tables but not the database. For a local instance:
-
-```bash
-docker run -d --name postgres -e POSTGRES_PASSWORD=<your-password> -p 5432:5432 postgres
-docker exec postgres createdb -U postgres MiniBP
-```
+User secrets are loaded automatically in the `Development` environment, which is what `dotnet run` uses through `launchSettings.json`. Use environment variables for other environments. The database itself must exist; `Database.MigrateAsync()` creates tables but does not create the database.
 
 ## Configure relational persistence
 
-Reference `MiniBP.Persistence.EntityFrameworkCore` and register the EF Core runtime store with the provider and connection string of your choice:
+Reference `MiniBP.Persistence.EntityFrameworkCore` and register the EF Core runtime store with the selected provider and connection string:
 
 ```csharp
 builder.Services.AddMiniBpEntityFrameworkPersistence(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("MiniBP")));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("MiniBP_PostgreSQL")));
 ```
 
-Use `UseSqlServer(...)` or `UseSqlite(...)` in the same registration callback for those providers. Runtime case data is durable; code-first workflow definitions must still be registered by the host at startup.
+Use `UseSqlServer(...)` or `UseSqlite(...)` for the other providers. Runtime case data is durable; code-first workflow definitions must still be registered by the host at startup.
 
 ## Database Migrations
 
@@ -71,7 +65,18 @@ dotnet ef migrations add <MigrationName> \
 
 The sample host applies pending migrations at startup with `Database.MigrateAsync()`. Existing databases created before migrations were introduced must be recreated or baselined by inserting the initial migration into `__EFMigrationsHistory`.
 
-The design-time factory uses SQLite so migrations can be generated without a running database. The shipped migrations omit provider-specific store types (`.HasColumnType("TEXT")`, `.HasColumnType("INTEGER")`) so the same schema is created for SQLite, SQL Server, and PostgreSQL. When you add a migration, remove the `.HasColumnType(...)` lines from the new migration, its `.Designer.cs`, and `MiniBpDbContextModelSnapshot.cs`; otherwise the store types leak into the snapshot and the host provider reports `PendingModelChangesWarning` at startup.
+The design-time factory uses SQLite so migrations can be generated without a running database. The shipped migrations omit provider-specific store types (`.HasColumnType("TEXT")`, `.HasColumnType("INTEGER")`) so the same schema is created for SQLite, SQL Server, and PostgreSQL. When adding a migration, remove generated `.HasColumnType(...)` calls from the migration, its `.Designer.cs`, and `MiniBpDbContextModelSnapshot.cs`; otherwise provider-specific store types may leak into the model snapshot.
+
+The relational persistence test always runs against SQLite. SQL Server and PostgreSQL integration tests apply the shipped migration, verify there are no pending migrations, and exercise case, duty, parameter, track, and comment persistence. Set `ConnectionStrings__MiniBP_SqlServer` and `ConnectionStrings__MiniBP_PostgreSQL` to run them:
+
+```bash
+cd src/MiniBP
+export ConnectionStrings__MiniBP_SqlServer="Server=localhost;Database=MiniBp;User Id=sa;Password=<your-password>;TrustServerCertificate=True"
+export ConnectionStrings__MiniBP_PostgreSQL="Host=localhost;Port=5432;Database=MiniBP;Username=postgres;Password=<your-password>"
+dotnet test MiniBP.BPMS.Tests
+```
+
+The integration tests use existing databases and create uniquely identified records; point them at dedicated test databases, not production databases.
 
 ## Main API Areas
 
@@ -95,8 +100,7 @@ cd ../MiniBP.Samples.Cartable
 dotnet run
 ```
 
-The default development URLs are `http://localhost:5121` for the API and `http://localhost:5220` for the cartable.
-The cartable launch profiles do not start a browser automatically; open the URL manually. To debug Blazor client-side code in Rider, select an installed Chromium-based browser in the run configuration.
+The default development URLs are `http://localhost:5121` for the API and `http://localhost:5220` for the cartable. The cartable launch profiles do not start a browser automatically; open the URL manually. To debug Blazor client-side code in Rider, select an installed Chromium-based browser in the run configuration.
 
 ## Defining a Workflow
 
@@ -126,6 +130,7 @@ Register the built definition with `IWorkflowRegistry`, then start cases through
 - `WorkflowBuilderTests.cs`: builder validation and manual-transition configuration
 - `AssignmentRulesTests.cs`: claiming and cyclic assignment behavior
 - `RuntimeTests.cs`: case advancement, duty creation/completion, comments, gateways, and manual transitions
+- `RelationalPersistenceTests.cs`: migration and relational persistence across configured providers
 - `TestSupport.cs`: test-only in-memory service provider
 
-Tests use isolated in-memory registries and stores, so they do not depend on external infrastructure.
+Tests use isolated in-memory registries and stores except for the explicitly configured provider integration tests.
