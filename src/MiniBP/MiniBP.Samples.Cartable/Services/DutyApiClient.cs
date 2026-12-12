@@ -1,24 +1,22 @@
+using System.Net;
 using System.Net.Http.Json;
 using MiniBP.Samples.Cartable.Models;
 
 namespace MiniBP.Samples.Cartable.Services;
 
-public sealed class DutyApiClient(HttpClient http)
+public sealed class DutyApiClient(CartableApiTransport api)
 {
-    public async Task<CaseModel> StartCaseAsync(string startedByUserId, decimal amount)
-        => await StartWorkflowCaseAsync("LoanApplication", startedByUserId, new Dictionary<string, object?> {
+    public async Task<CaseModel> StartCaseAsync(decimal amount) =>
+        await StartWorkflowCaseAsync("LoanApplication", new Dictionary<string, object?> {
             ["amount"] = amount
         });
 
     public async Task<CaseModel> StartWorkflowCaseAsync(
         string workflowName,
-        string startedByUserId,
         Dictionary<string, object?> parameters)
     {
-        var response = await http.PostAsJsonAsync("cases", new
-        {
+        using var response = await api.PostAsJsonAsync("cases", new {
             WorkflowName = workflowName,
-            StartedByUserId = startedByUserId,
             Parameters = parameters
         });
         await EnsureSuccessAsync(response);
@@ -26,31 +24,30 @@ public sealed class DutyApiClient(HttpClient http)
             ?? throw new InvalidOperationException("The API returned an empty case.");
     }
 
-    public async Task<IReadOnlyCollection<DutyModel>> GetInboxAsync(string userId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
-        return await http.GetFromJsonAsync<IReadOnlyCollection<DutyModel>>($"duties?userId={Uri.EscapeDataString(userId)}")
-            ?? [];
-    }
+    public async Task<IReadOnlyCollection<DutyModel>> GetInboxAsync() =>
+        await GetRequiredAsync<IReadOnlyCollection<DutyModel>>("duties") ?? [];
+
+    public async Task<IReadOnlyCollection<DutyModel>> GetUnassignedAsync() =>
+        await GetRequiredAsync<IReadOnlyCollection<DutyModel>>("duties/unassigned") ?? [];
+
+    public async Task<IReadOnlyCollection<DutyModel>> GetParticipatedDutiesAsync() =>
+        await GetRequiredAsync<IReadOnlyCollection<DutyModel>>("duties/participated") ?? [];
 
     public async Task<IReadOnlyCollection<DutyModel>> GetAllDutiesAsync() =>
-        await http.GetFromJsonAsync<IReadOnlyCollection<DutyModel>>("duties/all")
-        ?? [];
+        await GetRequiredAsync<IReadOnlyCollection<DutyModel>>("duties/all") ?? [];
 
     public async Task<IReadOnlyCollection<CaseModel>> GetCasesAsync() =>
-        await http.GetFromJsonAsync<IReadOnlyCollection<CaseModel>>("cases")
-        ?? [];
+        await GetRequiredAsync<IReadOnlyCollection<CaseModel>>("cases") ?? [];
 
     public async Task<IReadOnlyCollection<WorkflowModel>> GetWorkflowsAsync() =>
-        await http.GetFromJsonAsync<IReadOnlyCollection<WorkflowModel>>("workflows")
-        ?? [];
+        await GetRequiredAsync<IReadOnlyCollection<WorkflowModel>>("workflows") ?? [];
 
     public Task<DutyModel?> GetDutyAsync(Guid dutyId) =>
-        http.GetFromJsonAsync<DutyModel>($"duties/{dutyId}");
+        GetOptionalAsync<DutyModel>($"duties/{dutyId}");
 
-    public async Task<DutyModel> ClaimDutyAsync(Guid dutyId, string userId)
+    public async Task<DutyModel> ClaimDutyAsync(Guid dutyId)
     {
-        var response = await http.PostAsJsonAsync($"duties/{dutyId}/claim", new { UserId = userId });
+        using var response = await api.PostAsync($"duties/{dutyId}/claim");
         await EnsureSuccessAsync(response);
         return await response.Content.ReadFromJsonAsync<DutyModel>()
             ?? throw new InvalidOperationException("The API returned an empty duty.");
@@ -58,14 +55,11 @@ public sealed class DutyApiClient(HttpClient http)
 
     public async Task<DutyModel> CompleteDutyAsync(
         Guid dutyId,
-        string userId,
         string? transitionName,
         string? comment,
         Dictionary<string, object?> parameters)
     {
-        var response = await http.PostAsJsonAsync($"duties/{dutyId}/complete", new
-        {
-            UserId = userId,
+        using var response = await api.PostAsJsonAsync($"duties/{dutyId}/complete", new {
             TransitionName = transitionName,
             Comment = comment,
             Parameters = parameters
@@ -75,18 +69,33 @@ public sealed class DutyApiClient(HttpClient http)
             ?? throw new InvalidOperationException("The API returned an empty duty.");
     }
 
-    public async Task AddCommentAsync(Guid dutyId, string userId, string text)
+    public async Task AddCommentAsync(Guid dutyId, string text)
     {
-        var response = await http.PostAsJsonAsync($"duties/{dutyId}/comments", new
-        {
-            UserId = userId,
-            Text = text
-        });
+        using var response = await api.PostAsJsonAsync($"duties/{dutyId}/comments", new { Text = text });
         await EnsureSuccessAsync(response);
     }
 
     public Task<CaseModel?> GetCaseAsync(Guid caseId) =>
-        http.GetFromJsonAsync<CaseModel>($"cases/{caseId}");
+        GetOptionalAsync<CaseModel>($"cases/{caseId}");
+
+    private async Task<T?> GetRequiredAsync<T>(string uri)
+    {
+        using var response = await api.GetAsync(uri);
+        await EnsureSuccessAsync(response);
+        return await response.Content.ReadFromJsonAsync<T>();
+    }
+
+    private async Task<T?> GetOptionalAsync<T>(string uri)
+    {
+        using var response = await api.GetAsync(uri);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return default;
+        }
+
+        await EnsureSuccessAsync(response);
+        return await response.Content.ReadFromJsonAsync<T>();
+    }
 
     private static async Task EnsureSuccessAsync(HttpResponseMessage response)
     {

@@ -1,6 +1,7 @@
 @page "/unassigned"
 @inject DutyApiClient Api
 @inject NavigationManager Navigation
+@attribute [Authorize]
 
 <PageTitle>Unassigned Duties</PageTitle>
 
@@ -40,9 +41,7 @@ else
 
         try
         {
-            _duties = (await Api.GetAllDutiesAsync())
-                .Where(duty => duty.CompletedAtUtc is null && string.IsNullOrWhiteSpace(duty.Assignee))
-                .ToArray();
+            _duties = await Api.GetUnassignedAsync();
         }
         catch (Exception exception)
         {

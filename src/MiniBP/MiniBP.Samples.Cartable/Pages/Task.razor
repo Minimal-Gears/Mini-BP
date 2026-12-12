@@ -1,8 +1,8 @@
 @page "/tasks/{DutyId:guid}"
 @inject DutyApiClient Api
-@inject CartableState State
 @inject NavigationManager Navigation
 @inject ISnackbar Snackbar
+@attribute [Authorize]
 
 <PageTitle>Task</PageTitle>
 
@@ -238,7 +238,7 @@ else if (_duty is not null)
     {
         await RunActionAsync(async () =>
         {
-            _duty = await Api.ClaimDutyAsync(DutyId, State.UserId);
+            _duty = await Api.ClaimDutyAsync(DutyId);
             Snackbar.Add("Task claimed.", Severity.Success);
         });
     }
@@ -247,7 +247,7 @@ else if (_duty is not null)
     {
         await RunActionAsync(async () =>
         {
-            await Api.AddCommentAsync(DutyId, State.UserId, _newComment!);
+            await Api.AddCommentAsync(DutyId, _newComment!);
             _newComment = null;
             await LoadTask();
             Snackbar.Add("Comment added.", Severity.Success);
@@ -260,7 +260,6 @@ else if (_duty is not null)
         {
             await Api.CompleteDutyAsync(
                 DutyId,
-                State.UserId,
                 _transitionName,
                 _comment,
                 _parameters);

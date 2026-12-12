@@ -1,21 +1,49 @@
+@inject AuthApiClient Auth
+@inject CartableState State
+@inject NavigationManager Navigation
+
 <MudNavMenu>
-    <MudNavLink Href="/inbox" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Inbox">
-        Inbox
-    </MudNavLink>
-    <MudNavLink Href="/participated" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.History">
-        Participated
-    </MudNavLink>
-    <MudNavLink Href="/unassigned" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.PersonAdd">
-        Unassigned
-    </MudNavLink>
-    <MudNavLink Href="/supervisor" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.ManageSearch">
-        Supervisor
-    </MudNavLink>
-    <MudDivider Class="my-2" />
-    <MudNavLink Href="/cases" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.History">
-        Case history
-    </MudNavLink>
-    <MudNavLink Href="/advertisements/new" Icon="@Icons.Material.Filled.Campaign">
-        Create advertisement
-    </MudNavLink>
+    <AuthorizeView>
+        <Authorized>
+            <MudNavLink Href="/inbox" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Inbox">
+                Inbox
+            </MudNavLink>
+            <MudNavLink Href="/participated" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.History">
+                Participated
+            </MudNavLink>
+            <MudNavLink Href="/unassigned" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.PersonAdd">
+                Unassigned
+            </MudNavLink>
+            <AuthorizeView Roles="Supervisor" Context="supervisorAuthState">
+                <Authorized>
+                    <MudNavLink Href="/supervisor" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.ManageSearch">
+                        Supervisor
+                    </MudNavLink>
+                </Authorized>
+            </AuthorizeView>
+            <MudDivider Class="my-2" />
+            <MudNavLink Href="/cases" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.History">
+                Case history
+            </MudNavLink>
+            <MudNavLink Href="/advertisements/new" Icon="@Icons.Material.Filled.Campaign">
+                Create advertisement
+            </MudNavLink>
+            <MudDivider Class="my-2" />
+            <MudText Typo="Typo.caption" Class="px-4">@State.Email</MudText>
+            <MudButton Class="mx-3 mt-2" Variant="Variant.Text" OnClick="SignOut">Sign out</MudButton>
+        </Authorized>
+        <NotAuthorized>
+            <MudNavLink Href="/account" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Login">
+                Sign in / Register
+            </MudNavLink>
+        </NotAuthorized>
+    </AuthorizeView>
 </MudNavMenu>
+
+@code {
+    private void SignOut()
+    {
+        Auth.Logout();
+        Navigation.NavigateTo("/account");
+    }
+}

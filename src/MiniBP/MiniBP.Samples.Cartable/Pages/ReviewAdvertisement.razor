@@ -4,6 +4,7 @@
 @inject CartableState State
 @inject NavigationManager Navigation
 @inject ISnackbar Snackbar
+@attribute [Authorize]
 
 <PageTitle>Review advertisement</PageTitle>
 
@@ -115,7 +116,7 @@ else if (_duty is not null && _case is not null)
                     <MudText Typo="Typo.subtitle1" Class="mb-2">Case details</MudText>
                     <MudText Typo="Typo.body2"><strong>Case:</strong> @_case.Id</MudText>
                     <MudText Typo="Typo.body2"><strong>Started:</strong> @_case.CreatedAtUtc.ToLocalTime().ToString("g")</MudText>
-                    <MudText Typo="Typo.body2"><strong>Reviewer:</strong> @State.UserId</MudText>
+                    <MudText Typo="Typo.body2"><strong>Reviewer:</strong> @State.Email</MudText>
                 </MudPaper>
             </MudStack>
         </MudItem>
@@ -193,7 +194,7 @@ else if (_duty is not null && _case is not null)
     {
         await RunAction(async () =>
         {
-            _duty = await Api.ClaimDutyAsync(DutyId, State.UserId);
+            _duty = await Api.ClaimDutyAsync(DutyId);
             Snackbar.Add("Review task claimed.", Severity.Success);
         });
     }
@@ -204,7 +205,6 @@ else if (_duty is not null && _case is not null)
         {
             await Api.CompleteDutyAsync(
                 DutyId,
-                State.UserId,
                 transitionName,
                 _reviewComment,
                 new Dictionary<string, object?>());

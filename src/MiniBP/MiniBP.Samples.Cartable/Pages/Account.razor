@@ -1,0 +1,103 @@
+@page "/account"
+@inject AuthApiClient Auth
+@inject CartableState State
+@inject NavigationManager Navigation
+
+<PageTitle>Account</PageTitle>
+
+<MudGrid Justify="Justify.Center">
+    <MudItem xs="12" sm="9" md="6" lg="5">
+        <MudPaper Class="pa-6">
+            @if (State.IsAuthenticated)
+            {
+                <MudText Typo="Typo.h5">Signed in</MudText>
+                <MudText Typo="Typo.body2" Class="mb-4">@State.Email</MudText>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SignOut">Sign out</MudButton>
+            }
+            else
+            {
+                <MudText Typo="Typo.h5" Class="mb-4">@(_registering ? "Create your account" : "Sign in")</MudText>
+
+                @if (!string.IsNullOrWhiteSpace(_error))
+                {
+                    <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+                }
+
+                @if (_registered)
+                {
+                    <MudAlert Severity="Severity.Success" Class="mb-4">Account created. Sign in with your new credentials.</MudAlert>
+                }
+
+                <MudStack Spacing="3">
+                    <MudTextField @bind-Value="_email" Label="Email" Variant="Variant.Outlined"
+                                  InputType="InputType.Email" />
+                    <MudTextField @bind-Value="_password" Label="Password" Variant="Variant.Outlined"
+                                  InputType="InputType.Password" />
+                    @if (_registering)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">
+                            Use at least 12 characters with uppercase, lowercase, a number, and a symbol.
+                        </MudText>
+                    }
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Submit" Disabled="_working">
+                        @(_working ? "Please wait..." : _registering ? "Register" : "Sign in")
+                    </MudButton>
+                    <MudButton Variant="Variant.Text" OnClick="ToggleMode" Disabled="_working">
+                        @(_registering ? "Already registered? Sign in" : "Create an account")
+                    </MudButton>
+                </MudStack>
+            }
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private string _email = "";
+    private string _password = "";
+    private string? _error;
+    private bool _registering;
+    private bool _registered;
+    private bool _working;
+
+    private async System.Threading.Tasks.Task Submit()
+    {
+        _error = null;
+        _registered = false;
+        _working = true;
+        try
+        {
+            if (_registering)
+            {
+                await Auth.RegisterAsync(_email.Trim(), _password);
+                _registered = true;
+                _registering = false;
+                _password = "";
+                return;
+            }
+
+            await Auth.LoginAsync(_email.Trim(), _password);
+            Navigation.NavigateTo("/");
+        }
+        catch (Exception exception)
+        {
+            _error = exception.Message;
+        }
+        finally
+        {
+            _working = false;
+        }
+    }
+
+    private void ToggleMode()
+    {
+        _registering = !_registering;
+        _error = null;
+        _registered = false;
+    }
+
+    private void SignOut()
+    {
+        Auth.Logout();
+        _password = "";
+    }
+}

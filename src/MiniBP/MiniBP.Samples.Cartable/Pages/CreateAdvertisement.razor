@@ -3,6 +3,7 @@
 @inject CartableState State
 @inject NavigationManager Navigation
 @inject ISnackbar Snackbar
+@attribute [Authorize]
 
 <PageTitle>Create advertisement</PageTitle>
 
@@ -195,7 +196,7 @@
                 ["budget"] = _budget
             };
 
-            await Api.StartWorkflowCaseAsync("Advertisement", State.UserId, parameters);
+            await Api.StartWorkflowCaseAsync("Advertisement", parameters);
             Snackbar.Add("Advertisement sent to your cartable for review.", Severity.Success);
             Navigation.NavigateTo("/");
         }

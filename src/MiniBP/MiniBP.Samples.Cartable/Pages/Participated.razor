@@ -1,7 +1,7 @@
 @page "/participated"
 @inject DutyApiClient Api
-@inject CartableState State
 @inject NavigationManager Navigation
+@attribute [Authorize]
 
 <PageTitle>Participated</PageTitle>
 
@@ -12,12 +12,6 @@
     </div>
     <MudButton StartIcon="@Icons.Material.Filled.Refresh" Variant="Variant.Outlined" OnClick="LoadData">Refresh</MudButton>
 </MudStack>
-
-<MudPaper Class="pa-4 mb-4">
-    <MudTextField @bind-Value="_userId" Label="User ID" Variant="Variant.Outlined"
-                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Person"
-                  Immediate="true" OnBlur="LoadData" />
-</MudPaper>
 
 @if (_loading)
 {
@@ -33,36 +27,21 @@ else
 }
 
 @code {
-    private string _userId = "sample-user";
     private IReadOnlyCollection<DutyModel> _duties = [];
     private bool _loading;
     private string? _error;
 
-    protected override async System.Threading.Tasks.Task OnInitializedAsync()
-    {
-        _userId = State.UserId;
+    protected override async System.Threading.Tasks.Task OnInitializedAsync() =>
         await LoadData();
-    }
 
     private async System.Threading.Tasks.Task LoadData()
     {
-        State.UserId = _userId;
         _loading = true;
         _error = null;
 
         try
         {
-            var cases = await Api.GetCasesAsync();
-            var participatedCaseIds = cases
-                .Where(instance => instance.Tracks.Any(track =>
-                    track.Data.Values.Any(value =>
-                        string.Equals(value?.ToString(), _userId, StringComparison.OrdinalIgnoreCase))))
-                .Select(instance => instance.Id)
-                .ToHashSet();
-            _duties = (await Api.GetAllDutiesAsync())
-                .Where(duty => participatedCaseIds.Contains(duty.CaseId))
-                .OrderByDescending(duty => duty.CreatedAtUtc)
-                .ToArray();
+            _duties = await Api.GetParticipatedDutiesAsync();
         }
         catch (Exception exception)
         {

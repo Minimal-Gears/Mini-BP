@@ -1,5 +1,6 @@
 @page "/supervisor"
 @inject DutyApiClient Api
+@attribute [Authorize(Roles = "Supervisor")]
 
 <PageTitle>Supervisor Duties</PageTitle>
 
@@ -12,8 +13,7 @@
 </MudStack>
 
 <MudAlert Severity="Severity.Warning" Class="mb-4">
-    Development sample only: this page and its API are not protected by authentication or authorization.
-    Add server-side supervisor authorization before using this view in a real deployment.
+    This sample supervisor view is protected by the Supervisor role.
 </MudAlert>
 
 <MudTextField @bind-Value="_search" Label="Search duties" Placeholder="Title, step, assignee, or case ID"

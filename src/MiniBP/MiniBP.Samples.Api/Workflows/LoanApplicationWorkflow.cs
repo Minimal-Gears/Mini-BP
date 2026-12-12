@@ -27,7 +27,7 @@ public static class LoanApplicationWorkflow
             .Then("Archive")
             .UserStep("ManagerApproval", step => step
                 .Title("Manager approval")
-                .AssignmentRule(AssignmentRules.Cyclic("manager-a", "manager-b"))
+                .AssignmentRule(AssignmentRules.Claiming())
                 .Priority(100))
             .Then("Archive")
             .ManualTransition("Reject")

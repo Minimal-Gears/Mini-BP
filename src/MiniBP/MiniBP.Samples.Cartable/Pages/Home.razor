@@ -1,9 +1,9 @@
 ﻿@page "/"
 @page "/inbox"
 @inject DutyApiClient Api
-@inject CartableState State
 @inject NavigationManager Navigation
 @inject ISnackbar Snackbar
+@attribute [Authorize]
 
 <PageTitle>Inbox</PageTitle>
 
@@ -14,12 +14,6 @@
     </div>
     <MudButton StartIcon="@Icons.Material.Filled.Refresh" Variant="Variant.Outlined" OnClick="RefreshData">Refresh</MudButton>
 </MudStack>
-
-<MudPaper Class="pa-4 mb-4">
-    <MudTextField @bind-Value="_userId" Label="User ID" Variant="Variant.Outlined"
-                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Person"
-                  Immediate="true" OnBlur="LoadTasks" />
-</MudPaper>
 
 <MudPaper Class="pa-4 mb-4">
     <MudText Typo="Typo.h6" Class="mb-3">Start a loan application</MudText>
@@ -54,12 +48,10 @@ else
     private bool _loading;
     private bool _creatingCase;
     private string? _error;
-    private string _userId = "sample-user";
     private decimal _amount = 1000m;
 
     protected override async System.Threading.Tasks.Task OnInitializedAsync()
     {
-        _userId = State.UserId;
         await RefreshData();
     }
 
@@ -70,13 +62,12 @@ else
 
     private async System.Threading.Tasks.Task LoadTasks()
     {
-        State.UserId = _userId;
         _loading = true;
         _error = null;
 
         try
         {
-            _tasks = await Api.GetInboxAsync(_userId);
+            _tasks = await Api.GetInboxAsync();
         }
         catch (Exception exception)
         {
@@ -101,7 +92,7 @@ else
 
         try
         {
-            var instance = await Api.StartCaseAsync(_userId, _amount);
+            var instance = await Api.StartCaseAsync(_amount);
             Snackbar.Add($"Loan application started ({instance.Id}).", Severity.Success);
             await RefreshData();
         }
