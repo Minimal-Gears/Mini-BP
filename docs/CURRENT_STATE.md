@@ -25,9 +25,9 @@ As of 2026-11-22, the repository contains a working version 1 implementation of 
 
 ## Cartable Scope
 
-In Mini-BP, a **Cartable** includes an **Inbox** for a user's assigned or claimable work, a **Participated** page for work and cases the user has participated in, an **Unassigned** page for duties awaiting assignment, and a supervisor-only view for watching and searching all duties.
+In Mini-BP, a **Cartable** includes an **Inbox** containing only open duties assigned to that user, a **Participated** page for work and cases the user has participated in, an **Unassigned** page for duties awaiting assignment, and a supervisor-only view for watching and searching all duties.
 
-The current sample implementation provides an Inbox-style view and case history. Participated, Unassigned, and Supervisor views are not yet implemented in the sample, and Supervisor access will require host-supplied authentication and authorization.
+The sample UI now provides sidebar pages for Inbox, Participated, Unassigned, and Supervisor, plus case history. The Supervisor page searches across all duties, including completed duties. The sample API has no authentication or authorization, so its Supervisor page and all-duties endpoint are development examples only and must be protected by the host before production use.
 
 ## Current Limitations
 

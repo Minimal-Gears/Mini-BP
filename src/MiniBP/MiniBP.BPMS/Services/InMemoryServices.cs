@@ -104,18 +104,26 @@ public sealed class DutyService(
     IRuntimeStore store,
     IServiceProvider serviceProvider) : IDutyService
 {
-    public async Task<IReadOnlyCollection<Duty>> GetInboxAsync(string? userId = null, CancellationToken cancellationToken = default) =>
-        await store.ExecuteAsync(async (session, token) => {
-            IEnumerable<Duty> query = (await session.GetDutiesAsync(token)).Where(duty => !duty.IsCompleted);
+    public async Task<IReadOnlyCollection<Duty>> GetInboxAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
 
-            if (!string.IsNullOrWhiteSpace(userId)) {
-                query = query.Where(duty => duty.Assignee is null || string.Equals(duty.Assignee, userId, StringComparison.OrdinalIgnoreCase));
-            }
-
-            return query.OrderByDescending(duty => duty.Priority)
+        return await store.ExecuteAsync(async (session, token) =>
+            (await session.GetDutiesAsync(token))
+                .Where(duty => !duty.IsCompleted
+                    && string.Equals(duty.Assignee, userId, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(duty => duty.Priority)
                 .ThenBy(duty => duty.CreatedAtUtc)
-                .ToArray();
-        }, cancellationToken);
+                .ToArray(),
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlyCollection<Duty>> GetAllDutiesAsync(CancellationToken cancellationToken = default) =>
+        await store.ExecuteAsync(async (session, token) =>
+            (await session.GetDutiesAsync(token))
+                .OrderByDescending(duty => duty.CreatedAtUtc)
+                .ToArray(),
+            cancellationToken);
 
     public Task<Duty?> GetDutyAsync(Guid dutyId, CancellationToken cancellationToken = default) =>
         store.ExecuteAsync((session, token) => session.GetDutyAsync(dutyId, token), cancellationToken);

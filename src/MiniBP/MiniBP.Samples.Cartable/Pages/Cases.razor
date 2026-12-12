@@ -1,0 +1,86 @@
+@page "/cases"
+@inject DutyApiClient Api
+
+<PageTitle>Case History</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4">
+    <div>
+        <MudText Typo="Typo.h4">Case history</MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">Cases and their current workflow status.</MudText>
+    </div>
+    <MudButton StartIcon="@Icons.Material.Filled.Refresh" Variant="Variant.Outlined" OnClick="LoadData">Refresh</MudButton>
+</MudStack>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else if (!string.IsNullOrEmpty(_error))
+{
+    <MudAlert Severity="Severity.Error">@_error</MudAlert>
+}
+else
+{
+    <MudTable Items="_cases" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm" T="CaseModel" Elevation="1">
+        <HeaderContent>
+            <MudTh>Workflow</MudTh>
+            <MudTh>Case ID</MudTh>
+            <MudTh>Current step</MudTh>
+            <MudTh>Status</MudTh>
+            <MudTh>Started</MudTh>
+            <MudTh>Completed</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Workflow">@context.WorkflowName</MudTd>
+            <MudTd DataLabel="Case ID"><MudText Typo="Typo.body2">@context.Id</MudText></MudTd>
+            <MudTd DataLabel="Current step">@context.CurrentStep</MudTd>
+            <MudTd DataLabel="Status">
+                <MudChip T="string" Size="Size.Small" Color="@GetCaseStatusColor(context.Status)">
+                    @context.Status
+                </MudChip>
+            </MudTd>
+            <MudTd DataLabel="Started">@context.CreatedAtUtc.ToLocalTime().ToString("g")</MudTd>
+            <MudTd DataLabel="Completed">@(context.CompletedAtUtc?.ToLocalTime().ToString("g") ?? "—")</MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudAlert Severity="Severity.Info" Variant="Variant.Text">No cases have been started.</MudAlert>
+        </NoRecordsContent>
+    </MudTable>
+}
+
+@code {
+    private IReadOnlyCollection<CaseModel> _cases = [];
+    private bool _loading;
+    private string? _error;
+
+    protected override async System.Threading.Tasks.Task OnInitializedAsync() =>
+        await LoadData();
+
+    private async System.Threading.Tasks.Task LoadData()
+    {
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            _cases = await Api.GetCasesAsync();
+        }
+        catch (Exception exception)
+        {
+            _error = $"Could not load case history: {exception.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private static Color GetCaseStatusColor(CaseStatus status) => status switch
+    {
+        CaseStatus.Done => Color.Success,
+        CaseStatus.ToDo => Color.Info,
+        CaseStatus.Cancelled => Color.Error,
+        CaseStatus.Paused => Color.Warning,
+        _ => Color.Default
+    };
+}

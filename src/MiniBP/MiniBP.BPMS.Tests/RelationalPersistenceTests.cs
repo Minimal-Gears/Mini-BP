@@ -72,7 +72,7 @@ public sealed class RelationalPersistenceTests
             });
             caseId = instance.Id;
             dutyId = Assert.Single(
-                await scope.ServiceProvider.GetRequiredService<IDutyService>().GetInboxAsync(),
+                await scope.ServiceProvider.GetRequiredService<IDutyService>().GetAllDutiesAsync(),
                 duty => duty.CaseId == caseId).Id;
         }
 

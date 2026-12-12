@@ -16,7 +16,8 @@ public interface ICaseService
 
 public interface IDutyService
 {
-    Task<IReadOnlyCollection<Duty>> GetInboxAsync(string? userId = null, CancellationToken cancellationToken = default);
+    Task<IReadOnlyCollection<Duty>> GetInboxAsync(string userId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyCollection<Duty>> GetAllDutiesAsync(CancellationToken cancellationToken = default);
     Task<Duty?> GetDutyAsync(Guid dutyId, CancellationToken cancellationToken = default);
     Task<Duty> ClaimDutyAsync(Guid dutyId, string userId, CancellationToken cancellationToken = default);
     Task<Duty> CompleteDutyAsync(Guid dutyId, CompleteDutyRequest request, CancellationToken cancellationToken = default);

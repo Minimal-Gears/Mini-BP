@@ -116,12 +116,12 @@ The default development URLs are `http://localhost:5121` for the API and `http:/
 
 A **Cartable** in Mini-BP is the work-management interface for human duties:
 
-- **Inbox**: duties assigned to the current user or available for that user to claim.
+- **Inbox**: open duties assigned to the current user only. Unassigned duties appear on the separate Unassigned page.
 - **Participated**: duties and cases in which the current user has participated.
 - **Unassigned**: duties that no user has claimed or been assigned.
 - **Supervisor**: an authorized view for supervisors to watch and search across all duties.
 
-The sample UI currently demonstrates an Inbox-style duty list and case history. Hosts that add Participated, Unassigned, or Supervisor views must provide corresponding secured queries and authorization rather than exposing unfiltered duty data.
+The sample UI exposes Inbox, Participated, Unassigned, and Supervisor as separate sidebar pages, with case history as a supporting view. Participated duties are derived from user IDs in case tracks; Unassigned shows open duties without an assignee; Supervisor searches all duties, including completed ones. The sample API has no authentication or authorization, so its all-duty endpoint and Supervisor page are development-only. A production host must secure cross-user duty queries server-side.
 
 ## Defining a Workflow
 

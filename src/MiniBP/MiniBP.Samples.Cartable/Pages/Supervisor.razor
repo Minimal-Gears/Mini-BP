@@ -1,0 +1,82 @@
+@page "/supervisor"
+@inject DutyApiClient Api
+
+<PageTitle>Supervisor Duties</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4">
+    <div>
+        <MudText Typo="Typo.h4">Supervisor — all duties</MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">Search open and completed duties across the sample system.</MudText>
+    </div>
+    <MudButton StartIcon="@Icons.Material.Filled.Refresh" Variant="Variant.Outlined" OnClick="LoadData">Refresh</MudButton>
+</MudStack>
+
+<MudAlert Severity="Severity.Warning" Class="mb-4">
+    Development sample only: this page and its API are not protected by authentication or authorization.
+    Add server-side supervisor authorization before using this view in a real deployment.
+</MudAlert>
+
+<MudTextField @bind-Value="_search" Label="Search duties" Placeholder="Title, step, assignee, or case ID"
+              Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+              Immediate="true" Class="mb-4" />
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else if (!string.IsNullOrEmpty(_error))
+{
+    <MudAlert Severity="Severity.Error">@_error</MudAlert>
+}
+else
+{
+    <DutyTable Items="FilteredDuties" EmptyMessage="No duties match your search." />
+}
+
+@code {
+    private IReadOnlyCollection<DutyModel> _duties = [];
+    private string _search = "";
+    private bool _loading;
+    private string? _error;
+
+    private IReadOnlyCollection<DutyModel> FilteredDuties
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(_search))
+            {
+                return _duties;
+            }
+
+            var term = _search.Trim();
+            return _duties.Where(duty =>
+                    duty.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || duty.StepName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || (duty.Assignee?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || duty.CaseId.ToString().Contains(term, StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+        }
+    }
+
+    protected override async System.Threading.Tasks.Task OnInitializedAsync() =>
+        await LoadData();
+
+    private async System.Threading.Tasks.Task LoadData()
+    {
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            _duties = await Api.GetAllDutiesAsync();
+        }
+        catch (Exception exception)
+        {
+            _error = $"Could not load all duties: {exception.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

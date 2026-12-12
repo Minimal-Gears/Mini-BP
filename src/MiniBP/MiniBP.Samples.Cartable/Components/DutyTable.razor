@@ -1,0 +1,46 @@
+<MudTable Items="Items" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm" T="DutyModel" Elevation="1">
+    <HeaderContent>
+        <MudTh>Duty</MudTh>
+        <MudTh>Step</MudTh>
+        <MudTh>Priority</MudTh>
+        <MudTh>Assignee</MudTh>
+        <MudTh>Created</MudTh>
+        <MudTh>Status</MudTh>
+        @if (OnDutySelected.HasDelegate)
+        {
+            <MudTh />
+        }
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Duty">@context.Title</MudTd>
+        <MudTd DataLabel="Step">@context.StepName</MudTd>
+        <MudTd DataLabel="Priority">@context.Priority</MudTd>
+        <MudTd DataLabel="Assignee">@(string.IsNullOrWhiteSpace(context.Assignee) ? "Unassigned" : context.Assignee)</MudTd>
+        <MudTd DataLabel="Created">@context.CreatedAtUtc.ToLocalTime().ToString("g")</MudTd>
+        <MudTd DataLabel="Status">@(context.CompletedAtUtc is null ? "Open" : "Completed")</MudTd>
+        @if (OnDutySelected.HasDelegate)
+        {
+            <MudTd>
+                @if (context.CompletedAtUtc is null)
+                {
+                    <MudIconButton Icon="@Icons.Material.Filled.OpenInNew" Color="Color.Primary"
+                                   OnClick="@(() => OnDutySelected.InvokeAsync(context))" />
+                }
+            </MudTd>
+        }
+    </RowTemplate>
+    <NoRecordsContent>
+        <MudAlert Severity="Severity.Info" Variant="Variant.Text">@EmptyMessage</MudAlert>
+    </NoRecordsContent>
+</MudTable>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyCollection<DutyModel> Items { get; set; } = [];
+
+    [Parameter]
+    public string EmptyMessage { get; set; } = "No duties found.";
+
+    [Parameter]
+    public EventCallback<DutyModel> OnDutySelected { get; set; }
+}

@@ -1,0 +1,59 @@
+@page "/unassigned"
+@inject DutyApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>Unassigned Duties</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4">
+    <div>
+        <MudText Typo="Typo.h4">Unassigned</MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary">Open duties that are waiting to be claimed or assigned.</MudText>
+    </div>
+    <MudButton StartIcon="@Icons.Material.Filled.Refresh" Variant="Variant.Outlined" OnClick="LoadData">Refresh</MudButton>
+</MudStack>
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else if (!string.IsNullOrEmpty(_error))
+{
+    <MudAlert Severity="Severity.Error">@_error</MudAlert>
+}
+else
+{
+    <DutyTable Items="_duties" EmptyMessage="There are no unassigned duties." OnDutySelected="OpenDuty" />
+}
+
+@code {
+    private IReadOnlyCollection<DutyModel> _duties = [];
+    private bool _loading;
+    private string? _error;
+
+    protected override async System.Threading.Tasks.Task OnInitializedAsync() =>
+        await LoadData();
+
+    private async System.Threading.Tasks.Task LoadData()
+    {
+        _loading = true;
+        _error = null;
+
+        try
+        {
+            _duties = (await Api.GetAllDutiesAsync())
+                .Where(duty => duty.CompletedAtUtc is null && string.IsNullOrWhiteSpace(duty.Assignee))
+                .ToArray();
+        }
+        catch (Exception exception)
+        {
+            _error = $"Could not load unassigned duties: {exception.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void OpenDuty(DutyModel duty) =>
+        Navigation.NavigateTo($"/tasks/{duty.Id}");
+}

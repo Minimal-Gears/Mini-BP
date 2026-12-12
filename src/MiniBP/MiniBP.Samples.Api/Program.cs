@@ -93,8 +93,11 @@ app.MapGet("/cases/{caseId:guid}", async Task<IResult> (Guid caseId, ICaseServic
     return instance is null ? Results.NotFound() : Results.Ok(instance);
 });
 
-app.MapGet("/duties", async (string? userId, IDutyService dutyService, CancellationToken cancellationToken) =>
+app.MapGet("/duties", async (string userId, IDutyService dutyService, CancellationToken cancellationToken) =>
     TypedResults.Ok(await dutyService.GetInboxAsync(userId, cancellationToken)));
+
+app.MapGet("/duties/all", async (IDutyService dutyService, CancellationToken cancellationToken) =>
+    TypedResults.Ok(await dutyService.GetAllDutiesAsync(cancellationToken)));
 
 app.MapGet("/duties/{dutyId:guid}", async Task<IResult> (Guid dutyId, IDutyService dutyService, CancellationToken cancellationToken) =>
 {

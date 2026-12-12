@@ -1,6 +1,19 @@
 <MudNavMenu>
-    <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Assignment">
-        My Cartable
+    <MudNavLink Href="/inbox" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Inbox">
+        Inbox
+    </MudNavLink>
+    <MudNavLink Href="/participated" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.History">
+        Participated
+    </MudNavLink>
+    <MudNavLink Href="/unassigned" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.PersonAdd">
+        Unassigned
+    </MudNavLink>
+    <MudNavLink Href="/supervisor" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.ManageSearch">
+        Supervisor
+    </MudNavLink>
+    <MudDivider Class="my-2" />
+    <MudNavLink Href="/cases" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.History">
+        Case history
     </MudNavLink>
     <MudNavLink Href="/advertisements/new" Icon="@Icons.Material.Filled.Campaign">
         Create advertisement

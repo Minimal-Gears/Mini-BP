@@ -10,7 +10,7 @@ The target is a lightweight BPMS for .NET applications, not a general-purpose en
 
 A **Cartable** is the complete work-management interface for a user's duties. It includes:
 
-- **Inbox**: duties assigned to the user or eligible for the user to claim.
+- **Inbox**: open duties assigned to the user only. Unassigned duties belong in the separate Unassigned view.
 - **Participated**: duties and cases in which the user has participated.
 - **Unassigned**: duties that do not have an assignee.
 - **Supervisor**: an authorized view for supervisors to watch and search across all duties.

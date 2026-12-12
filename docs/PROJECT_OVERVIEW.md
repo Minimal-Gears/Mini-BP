@@ -10,12 +10,12 @@ The project is intended as a focused reference implementation and learning platf
 
 A **Cartable** is Mini-BP's work-management system for human duties. It consists of:
 
-- **Inbox**: work assigned to a user or available for the user to claim.
+- **Inbox**: open duties assigned to the user only.
 - **Participated**: work and cases to which the user has contributed.
 - **Unassigned**: work that has no assigned user.
 - **Supervisor**: an authorized view that lets supervisors watch and search all duties.
 
-The Inbox is user-oriented. The Participated and Unassigned views describe broader duty discovery, while the Supervisor view provides cross-user visibility. The Supervisor view must be protected by host authorization. These are the complete Cartable concepts; the sample UI currently demonstrates the Inbox and case history rather than all four views.
+The Inbox contains assigned work only; duties waiting for assignment are shown separately in Unassigned. The Supervisor view provides cross-user visibility and must be protected by host authorization. The sample UI presents each Cartable view in the sidebar; its Supervisor endpoint is not secured and is for development demonstration only.
 
 ## Solution Projects
 
@@ -29,7 +29,7 @@ The Inbox is user-oriented. The Participated and Unassigned views describe broad
 | `MiniBP.Infrastructure` | Placeholder for non-persistence infrastructure integrations |
 | `Tools` | Shared utility project for application exceptions and user context types |
 
-The cartable provides an open-duty inbox, a loan-application start form, and a case-history view that includes active and completed cases.
+The cartable provides Inbox, Participated, Unassigned, and Supervisor pages, a loan-application start form, and a case-history view that includes active and completed cases.
 
 Workflow definitions remain code-first because they contain executable C# callbacks. The persistence project stores case state, flow parameters, tracks, duties, and duty comments.
 

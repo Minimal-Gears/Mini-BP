@@ -25,12 +25,12 @@ IRuntimeStore
 
 A **Cartable** is the work-management layer presented to users for duties created by workflow execution. It includes:
 
-- **Inbox**: duties assigned to the current user or eligible for that user to claim.
+- **Inbox**: open duties assigned to the current user only.
 - **Participated**: duties and cases where the current user has taken part.
 - **Unassigned**: open duties that do not have an assignee.
 - **Supervisor**: an authorized, cross-system view for supervisors to watch and search all duties.
 
-Supervisor access must be enforced by the host application. Mini-BP core services expose duty, case, claim, comment, and completion operations, but authorization policy and the mapping of participated, unassigned, and supervisor visibility remain host integration concerns.
+The inbox query returns only open duties assigned to the requested user. The sample API also supplies all-duty queries for the Participated, Unassigned, and Supervisor screens; Participated is determined from case track actors, and Unassigned filters open duties without an assignee. Supervisor access must be enforced by the host application. Mini-BP core services do not provide authorization policy, so the sample's all-duty endpoint is not suitable for production without host security.
 
 The EF Core persistence project supports SQL Server, PostgreSQL, and SQLite. Applications select the provider through EF Core options at registration time. Workflow definitions are not serialized: callbacks, assignment rules, and conditions remain code-first and must be registered by the host after startup. The persistence library ships EF Core migrations and a design-time factory; the host applies pending migrations at startup.
 

@@ -30,6 +30,12 @@ public sealed class CaseModel
     public DateTimeOffset CreatedAtUtc { get; set; }
     public DateTimeOffset? CompletedAtUtc { get; set; }
     public Dictionary<string, object?> FlowParameters { get; set; } = [];
+    public List<TrackModel> Tracks { get; set; } = [];
+}
+
+public sealed class TrackModel
+{
+    public Dictionary<string, object?> Data { get; set; } = [];
 }
 
 public enum CaseStatus

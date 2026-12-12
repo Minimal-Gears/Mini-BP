@@ -26,14 +26,16 @@ public sealed class DutyApiClient(HttpClient http)
             ?? throw new InvalidOperationException("The API returned an empty case.");
     }
 
-    public async Task<IReadOnlyCollection<DutyModel>> GetInboxAsync(string? userId)
+    public async Task<IReadOnlyCollection<DutyModel>> GetInboxAsync(string userId)
     {
-        var query = string.IsNullOrWhiteSpace(userId)
-            ? ""
-            : $"?userId={Uri.EscapeDataString(userId)}";
-        return await http.GetFromJsonAsync<IReadOnlyCollection<DutyModel>>($"duties{query}")
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        return await http.GetFromJsonAsync<IReadOnlyCollection<DutyModel>>($"duties?userId={Uri.EscapeDataString(userId)}")
             ?? [];
     }
+
+    public async Task<IReadOnlyCollection<DutyModel>> GetAllDutiesAsync() =>
+        await http.GetFromJsonAsync<IReadOnlyCollection<DutyModel>>("duties/all")
+        ?? [];
 
     public async Task<IReadOnlyCollection<CaseModel>> GetCasesAsync() =>
         await http.GetFromJsonAsync<IReadOnlyCollection<CaseModel>>("cases")
