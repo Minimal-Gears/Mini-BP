@@ -1,8 +1,12 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Options;
 
 namespace MiniBP.Persistence.EntityFrameworkCore;
 
-public sealed class MiniBpDbContext(DbContextOptions<MiniBpDbContext> options) : DbContext(options)
+public sealed class MiniBpDbContext(
+    DbContextOptions<MiniBpDbContext> options,
+    IOptions<MiniBpPersistenceOptions>? persistenceOptions = null) : DbContext(options)
 {
     internal DbSet<CaseEntity> Cases => Set<CaseEntity>();
     internal DbSet<CaseParameterEntity> CaseParameters => Set<CaseParameterEntity>();
@@ -10,8 +14,19 @@ public sealed class MiniBpDbContext(DbContextOptions<MiniBpDbContext> options) :
     internal DbSet<DutyEntity> Duties => Set<DutyEntity>();
     internal DbSet<DutyCommentEntity> DutyComments => Set<DutyCommentEntity>();
 
+    internal string Schema { get; } = persistenceOptions?.Value.Schema ?? "";
+
+    internal bool ApplySchemaOnSqlite { get; } = persistenceOptions?.Value.ApplySchemaOnSqlite ?? false;
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // SQLite has no schemas, so the schema is only applied there while generating a migration
+        // (the design-time factory forces it) and the shipped migration is schema-qualified for the
+        // relational servers.
+        if (!string.IsNullOrWhiteSpace(Schema) && (ApplySchemaOnSqlite || !IsSqlite())) {
+            modelBuilder.HasDefaultSchema(Schema);
+        }
+
         modelBuilder.Entity<CaseEntity>(entity => {
             entity.ToTable("Cases");
             entity.HasKey(item => item.Id);
@@ -55,6 +70,22 @@ public sealed class MiniBpDbContext(DbContextOptions<MiniBpDbContext> options) :
             entity.Property(item => item.Text).IsRequired();
             entity.HasIndex(item => new { item.DutyId, item.CreatedAtUtc });
         });
+    }
+
+    private bool IsSqlite()
+    {
+        return string.Equals(Database.ProviderName, "Microsoft.EntityFrameworkCore.Sqlite", StringComparison.Ordinal);
+    }
+}
+
+/// <summary>The default cache key ignores the schema, which would reuse a model built for another schema.</summary>
+internal sealed class MiniBpModelCacheKeyFactory : IModelCacheKeyFactory
+{
+    public object Create(DbContext context, bool designTime)
+    {
+        return context is MiniBpDbContext miniBp
+            ? (context.GetType(), miniBp.Schema, miniBp.ApplySchemaOnSqlite, designTime)
+            : context.GetType();
     }
 }
 

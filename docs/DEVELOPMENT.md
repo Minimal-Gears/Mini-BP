@@ -23,7 +23,7 @@ cd src/MiniBP/MiniBP.Samples.Api
 dotnet run
 ```
 
-In Development mode, OpenAPI and Scalar are available through the host configuration. The sample applies the EF Core migrations shipped with `MiniBP.Persistence.EntityFrameworkCore` on startup.
+In Development mode, OpenAPI and Scalar are available through the host configuration. The sample initializes `MiniBP.Persistence.EntityFrameworkCore` on startup with `InitializeMiniBpDatabaseAsync()`, which applies the shipped migrations on SQL Server and PostgreSQL and creates the tables from the model on SQLite.
 
 Configuration follows the standard ASP.NET Core conventions: the content root is the working directory, and the project uses `Microsoft.NET.Sdk.Web`, which copies `appsettings*.json` to the output folder on build. Run the host from the project directory (or set the working directory of your IDE run configuration to it).
 
@@ -51,23 +51,42 @@ builder.Services.AddMiniBpEntityFrameworkPersistence(options =>
 
 Use `UseSqlServer(...)` or `UseSqlite(...)` for the other providers. Runtime case data is durable; code-first workflow definitions must still be registered by the host at startup.
 
+Mini-BP owns its tables in a dedicated schema, so it can share a database with a destination application: on SQL Server and PostgreSQL the model applies `HasDefaultSchema("minibp")` and the shipped migration creates that schema. The registration overload takes the schema name, but the shipped migration only creates `minibp`; a host that needs another name generates its own migration with `MINIBP_DESIGN_SCHEMA` set (see below).
+
+```csharp
+builder.Services.AddMiniBpEntityFrameworkPersistence(
+    options => options.UseSqlServer(connectionString),
+    schema: "minibp");
+```
+
+The migration history table stays in `__EFMigrationsHistory` in the connection's default schema. Configure the provider to keep it next to the Mini-BP tables:
+
+```csharp
+builder.Services.AddMiniBpEntityFrameworkPersistence(options =>
+    options.UseSqlServer(connectionString, provider => provider.MigrationsHistoryTable("__MiniBpMigrationsHistory", "minibp")));
+```
+
+SQLite has no schemas, so the schema option is ignored there and the schema-qualified migration cannot run. `Database.InitializeMiniBpDatabaseAsync()` (shipped with the persistence package) applies what each provider needs: pending migrations on SQL Server and PostgreSQL, table creation from the model on SQLite.
+
+```csharp
+await scope.ServiceProvider.GetRequiredService<MiniBpDbContext>().Database.InitializeMiniBpDatabaseAsync();
+```
+
+The registration applies the configured schema to the EF model and keys the model cache by it, so two contexts with different schemas never share a cached model.
+
 ## Database Migrations
 
 The persistence library ships EF Core migrations and a design-time factory. Add a migration after changing the model:
 
 ```bash
-cd src/MiniBP
-dotnet ef migrations add <MigrationName> \
-  --project MiniBP.Persistence.EntityFrameworkCore \
-  --startup-project MiniBP.Persistence.EntityFrameworkCore \
-  --output-dir Migrations
+./scripts/add-migration.sh <MigrationName>
 ```
 
-The sample host applies pending migrations at startup with `Database.MigrateAsync()`. Existing databases created before migrations were introduced must be recreated or baselined by inserting the initial migration into `__EFMigrationsHistory`.
+The script runs `dotnet ef migrations add` against the persistence project and then removes the SQLite design-time store types (`.HasColumnType("TEXT")`, `.HasColumnType("INTEGER")`, ...) from the new migration, its `.Designer.cs`, and `MiniBpDbContextModelSnapshot.cs`. The design-time factory uses SQLite so migrations can be generated without a running database; without that step the snapshot would record provider-specific store types and the same migration could no longer create the schema on SQL Server and PostgreSQL. The shipped migration is schema-qualified: it creates the `minibp` schema and places every table, index, and foreign key in it. `MINIBP_DESIGN_SCHEMA` overrides the schema projected into the design-time model, which is how a host generates a migration for a different schema name.
 
-The design-time factory uses SQLite so migrations can be generated without a running database. The shipped migrations omit provider-specific store types (`.HasColumnType("TEXT")`, `.HasColumnType("INTEGER")`) so the same schema is created for SQLite, SQL Server, and PostgreSQL. When adding a migration, remove generated `.HasColumnType(...)` calls from the migration, its `.Designer.cs`, and `MiniBpDbContextModelSnapshot.cs`; otherwise provider-specific store types may leak into the model snapshot.
+The sample host applies pending migrations at startup with `InitializeMiniBpDatabaseAsync()`. Databases created before the schema-qualified migration (or before migrations existed) must be recreated, or have their tables moved into the schema and the migration id inserted into `__EFMigrationsHistory` by hand. Because the design-time provider is SQLite, `dotnet ef migrations script` also emits SQLite DDL: run the migration on the target server through `InitializeMiniBpDatabaseAsync()` instead of handing the generated script to a DBA.
 
-The relational persistence test always runs against SQLite. SQL Server and PostgreSQL integration tests apply the shipped migration, verify there are no pending migrations, and exercise case, duty, parameter, track, and comment persistence. Set `ConnectionStrings__MiniBP_SqlServer` and `ConnectionStrings__MiniBP_PostgreSQL` to run them:
+The relational persistence test always runs against SQLite. SQL Server and PostgreSQL integration tests apply the shipped migration, verify there are no pending migrations, verify the five tables live in the `minibp` schema, and exercise case, duty, parameter, track, and comment persistence. Set `ConnectionStrings__MiniBP_SqlServer` and `ConnectionStrings__MiniBP_PostgreSQL` to run them:
 
 ```bash
 cd src/MiniBP
@@ -80,7 +99,7 @@ The integration tests use existing databases and create uniquely identified reco
 
 ## Pack and publish NuGet packages
 
-`MiniBP.BPMS` and `MiniBP.Persistence.EntityFrameworkCore` publish as `MinimalGears.MiniBP` and `MinimalGears.MiniBP.EntityFrameworkCore`. Both use MinVer. Create a Git tag such as `v1.2.3` for a stable package version; builds between tags receive a prerelease version. Publish both packages to a Nexus NuGet hosted repository with:
+`MiniBP.BPMS` and `MiniBP.Persistence.EntityFrameworkCore` publish as `MinimalGears.MiniBP` and `MinimalGears.MiniBP.EntityFrameworkCore`. Both use MinVer. Create a Git tag such as `1.2.3` (no `v` prefix — MinVer ignores `v1.2.3` and keeps producing `0.0.0-alpha.0.<commit height>`) for a stable package version; builds between tags receive a prerelease version. Publish both packages to a Nexus NuGet hosted repository with:
 
 ```bash
 ./scripts/publish-nuget.sh

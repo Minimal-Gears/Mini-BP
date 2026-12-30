@@ -11,8 +11,12 @@ namespace MiniBP.Persistence.EntityFrameworkCore.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.EnsureSchema(
+                name: "minibp");
+
             migrationBuilder.CreateTable(
                 name: "Cases",
+                schema: "minibp",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(nullable: false),
@@ -29,6 +33,7 @@ namespace MiniBP.Persistence.EntityFrameworkCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "CaseParameters",
+                schema: "minibp",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(nullable: false),
@@ -42,6 +47,7 @@ namespace MiniBP.Persistence.EntityFrameworkCore.Migrations
                     table.ForeignKey(
                         name: "FK_CaseParameters_Cases_CaseId",
                         column: x => x.CaseId,
+                        principalSchema: "minibp",
                         principalTable: "Cases",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
@@ -49,6 +55,7 @@ namespace MiniBP.Persistence.EntityFrameworkCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "CaseTracks",
+                schema: "minibp",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(nullable: false),
@@ -64,6 +71,7 @@ namespace MiniBP.Persistence.EntityFrameworkCore.Migrations
                     table.ForeignKey(
                         name: "FK_CaseTracks_Cases_CaseId",
                         column: x => x.CaseId,
+                        principalSchema: "minibp",
                         principalTable: "Cases",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
@@ -71,6 +79,7 @@ namespace MiniBP.Persistence.EntityFrameworkCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "Duties",
+                schema: "minibp",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(nullable: false),
@@ -88,6 +97,7 @@ namespace MiniBP.Persistence.EntityFrameworkCore.Migrations
                     table.ForeignKey(
                         name: "FK_Duties_Cases_CaseId",
                         column: x => x.CaseId,
+                        principalSchema: "minibp",
                         principalTable: "Cases",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
@@ -95,6 +105,7 @@ namespace MiniBP.Persistence.EntityFrameworkCore.Migrations
 
             migrationBuilder.CreateTable(
                 name: "DutyComments",
+                schema: "minibp",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(nullable: false),
@@ -109,6 +120,7 @@ namespace MiniBP.Persistence.EntityFrameworkCore.Migrations
                     table.ForeignKey(
                         name: "FK_DutyComments_Duties_DutyId",
                         column: x => x.DutyId,
+                        principalSchema: "minibp",
                         principalTable: "Duties",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
@@ -116,26 +128,31 @@ namespace MiniBP.Persistence.EntityFrameworkCore.Migrations
 
             migrationBuilder.CreateIndex(
                 name: "IX_CaseParameters_CaseId",
+                schema: "minibp",
                 table: "CaseParameters",
                 column: "CaseId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Cases_CreatedAtUtc",
+                schema: "minibp",
                 table: "Cases",
                 column: "CreatedAtUtc");
 
             migrationBuilder.CreateIndex(
                 name: "IX_CaseTracks_CaseId_CreatedAtUtc",
+                schema: "minibp",
                 table: "CaseTracks",
                 columns: new[] { "CaseId", "CreatedAtUtc" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Duties_CaseId_CompletedAtUtc",
+                schema: "minibp",
                 table: "Duties",
                 columns: new[] { "CaseId", "CompletedAtUtc" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_DutyComments_DutyId_CreatedAtUtc",
+                schema: "minibp",
                 table: "DutyComments",
                 columns: new[] { "DutyId", "CreatedAtUtc" });
         }
@@ -144,19 +161,24 @@ namespace MiniBP.Persistence.EntityFrameworkCore.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "CaseParameters");
+                name: "CaseParameters",
+                schema: "minibp");
 
             migrationBuilder.DropTable(
-                name: "CaseTracks");
+                name: "CaseTracks",
+                schema: "minibp");
 
             migrationBuilder.DropTable(
-                name: "DutyComments");
+                name: "DutyComments",
+                schema: "minibp");
 
             migrationBuilder.DropTable(
-                name: "Duties");
+                name: "Duties",
+                schema: "minibp");
 
             migrationBuilder.DropTable(
-                name: "Cases");
+                name: "Cases",
+                schema: "minibp");
         }
     }
 }

@@ -14,24 +14,24 @@ public sealed class RelationalPersistenceTests
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
-        await AssertRelationalPersistenceAsync(options => options.UseSqlite(connection));
+        await AssertRelationalPersistenceAsync(options => options.UseSqlite(connection), supportsSchema: false);
     }
 
     [SqlServerIntegrationFact]
     public async Task SqlServer_Migrations_And_Persistence_Work()
     {
         var connectionString = GetRequiredConnectionString("ConnectionStrings__MiniBP_SqlServer");
-        await AssertRelationalPersistenceAsync(options => options.UseSqlServer(connectionString));
+        await AssertRelationalPersistenceAsync(options => options.UseSqlServer(connectionString), supportsSchema: true);
     }
 
     [PostgreSqlIntegrationFact]
     public async Task PostgreSql_Migrations_And_Persistence_Work()
     {
         var connectionString = GetRequiredConnectionString("ConnectionStrings__MiniBP_PostgreSQL");
-        await AssertRelationalPersistenceAsync(options => options.UseNpgsql(connectionString));
+        await AssertRelationalPersistenceAsync(options => options.UseNpgsql(connectionString), supportsSchema: true);
     }
 
-    private static async Task AssertRelationalPersistenceAsync(Action<DbContextOptionsBuilder> configureDbContext)
+    private static async Task AssertRelationalPersistenceAsync(Action<DbContextOptionsBuilder> configureDbContext, bool supportsSchema)
     {
         var workflow = WorkflowBuilder
             .Create("PersistedFlow")
@@ -58,9 +58,17 @@ public sealed class RelationalPersistenceTests
 
         await using (var scope = provider.CreateAsyncScope()) {
             var database = scope.ServiceProvider.GetRequiredService<MiniBpDbContext>().Database;
-            await database.MigrateAsync();
-            Assert.Contains("20261211154414_InitialCreate", await database.GetAppliedMigrationsAsync());
-            Assert.Empty(await database.GetPendingMigrationsAsync());
+            await database.InitializeMiniBpDatabaseAsync();
+            if (supportsSchema) {
+                Assert.Contains("20261230161937_InitialCreate", await database.GetAppliedMigrationsAsync());
+                Assert.Empty(await database.GetPendingMigrationsAsync());
+                var tableSchemas = await database.SqlQueryRaw<string>(
+                        "SELECT table_schema AS Value FROM information_schema.tables " +
+                        "WHERE table_name IN ('Cases', 'CaseParameters', 'CaseTracks', 'Duties', 'DutyComments')")
+                    .ToListAsync();
+                Assert.Equal(5, tableSchemas.Count);
+                Assert.All(tableSchemas, schema => Assert.Equal(MiniBpPersistenceOptions.DefaultSchema, schema));
+            }
         }
 
         Guid caseId;

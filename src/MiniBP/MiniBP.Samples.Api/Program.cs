@@ -54,7 +54,7 @@ builder.Services.AddAuthorizationBuilder()
 var app = builder.Build();
 
 await using (var scope = app.Services.CreateAsyncScope()) {
-    await scope.ServiceProvider.GetRequiredService<MiniBpDbContext>().Database.MigrateAsync();
+    await scope.ServiceProvider.GetRequiredService<MiniBpDbContext>().Database.InitializeMiniBpDatabaseAsync();
     await scope.ServiceProvider.GetRequiredService<SampleIdentityDbContext>().Database.MigrateAsync();
 }
 

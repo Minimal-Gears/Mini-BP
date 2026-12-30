@@ -27,7 +27,7 @@ The Supervisor view is restricted to users with the appropriate authorization. T
 - Optional form routes on steps for UI navigation
 - Sequential execution for start, service, gateway, user, and end steps
 - Case runtime with duties, comments, and execution tracks
-- EF Core persistence for SQL Server, PostgreSQL, and SQLite with shipped migrations
+- EF Core persistence for SQL Server, PostgreSQL, and SQLite with shipped migrations, isolated in a dedicated `minibp` schema
 - Assignment rules for claiming, fixed users, conditional routing, and cyclic assignment
 - Minimal sample API for starting cases and working a cartable
 
